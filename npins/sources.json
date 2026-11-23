@@ -92,9 +92,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "97b2c73782356e4934a5d350fa4b6b7dbea1b646",
-      "url": "https://github.com/numtide/llm-agents.nix/archive/97b2c73782356e4934a5d350fa4b6b7dbea1b646.tar.gz",
-      "hash": "sha256-V3WWylFEKFjCLQ/d8voBZZQGmapX5f99yxTyxzC9HTU="
+      "revision": "5330ee115c06d2b43f49e902130125eab579b22f",
+      "url": "https://github.com/numtide/llm-agents.nix/archive/5330ee115c06d2b43f49e902130125eab579b22f.tar.gz",
+      "hash": "sha256-b1GmfrMPoZ2ANkR0we9Q9KQN6n1e+vNyDqt1p4CNEAY="
     },
     "microvm.nix": {
       "type": "Git",
