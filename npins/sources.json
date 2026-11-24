@@ -54,6 +54,19 @@
       "url": "https://api.github.com/repos/zhaofengli/colmena/tarball/refs/tags/v0.5.0",
       "hash": "sha256-YkaWZQV/OO4ZEmin+RHZ/6qFfBah/qSSXduTQMZTNR0="
     },
+    "dedala": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "dedala-app",
+        "repo": "dedala"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "261da08e05c7bf897bfbb40d4418b5de56ba5bb0",
+      "url": "https://github.com/dedala-app/dedala/archive/261da08e05c7bf897bfbb40d4418b5de56ba5bb0.tar.gz",
+      "hash": "sha256-+KxTaUZ76z9D4F4iw6oHkTRah4p6d874v3pCvdQ8tZw="
+    },
     "disko": {
       "type": "GitRelease",
       "repository": {

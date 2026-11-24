@@ -172,6 +172,7 @@ in
 
   hermes.enable = true;
   hermes.plane.enable = true;
+  hermes.dedala.enable = true;
   hda.enable = true;
   hindsight.enable = true;
   # "inference" or "luna".

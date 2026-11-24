@@ -30,6 +30,16 @@ let
     }
     + "/hindsight-integrations/hermes";
 
+  # Dedala iPhone app platform, pinned in npins. Linked into
+  # $HERMES_HOME/plugins for the same reason as the Hindsight plugin.
+  dedalaPlugin = "${inputs.dedala}/plugin/dedala";
+  # Python packages named in the plugin's pyproject.toml, version bounds dropped.
+  dedalaDeps =
+    ps:
+    map (
+      spec: ps.${lib.toLower (builtins.head (builtins.match "([A-Za-z0-9._-]+).*" spec))}
+    ) (builtins.fromTOML (builtins.readFile "${dedalaPlugin}/pyproject.toml")).project.dependencies;
+
   # Dependency closure plus Hermes itself, for PYTHONPATH below. The
   # interpreter comes from Hermes' own dependencies because pkgs.python3 is a
   # different minor version.
@@ -38,7 +48,10 @@ let
   # install it at runtime, which fails on the read-only store.
   hindsightClient = hermesPython.pkgs.callPackage ../../packages/hindsight-client { };
   hermesPythonEnv = hermesPython.withPackages (
-    _: hermes.propagatedBuildInputs ++ [ hindsightClient ]
+    ps:
+    hermes.propagatedBuildInputs
+    ++ [ hindsightClient ]
+    ++ lib.optionals cfg.dedala.enable (dedalaDeps ps)
   );
   hermesPythonPath = lib.concatStringsSep ":" [
     "${hermesPythonEnv}/${hermesPython.sitePackages}"
@@ -187,6 +200,11 @@ in
       '';
     };
 
+    dedala.enable = mkEnableOption ''
+      the Dedala plugin, which serves the agent to the Dedala iPhone app
+      through relay.dedala.app. Its relay token lives in config.yaml
+    '';
+
     plane.enable = mkEnableOption ''
       secrets/hermes-plane-token.age as an extra EnvironmentFile, holding the
       Plane API token and whatever else the agent needs to reach the instance
@@ -205,7 +223,8 @@ in
     # its server URL, API key and banks.
     systemd.tmpfiles.rules = [
       "L+ ${homeDir}/.hermes/plugins/hindsight - - - - ${hindsightPlugin}"
-    ];
+    ]
+    ++ lib.optional cfg.dedala.enable "L+ ${homeDir}/.hermes/plugins/dedala - - - - ${dedalaPlugin}";
 
     systemd.services.hermes = {
       description = "Hermes Agent web dashboard";
