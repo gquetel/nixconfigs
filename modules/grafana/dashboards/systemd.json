@@ -1,0 +1,371 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "Prometheus that scrapes the node exporters.",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "panel", "id": "stat", "name": "Stat", "version": "" },
+    { "type": "panel", "id": "table", "name": "Table", "version": "" },
+    { "type": "panel", "id": "state-timeline", "name": "State timeline", "version": "" }
+  ],
+  "title": "Systemd units",
+  "description": "State of systemd units on all hosts. Set the time range to the period since the last deploy.",
+  "uid": "systemd-units",
+  "tags": ["systemd", "nixos"],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "definition": "label_values(node_systemd_unit_state, instance)",
+        "query": { "query": "label_values(node_systemd_unit_state, instance)", "refId": "instance" },
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": { "text": "All", "value": "$__all" },
+        "sort": 1
+      },
+      {
+        "name": "unit",
+        "label": "Unit (regex)",
+        "type": "textbox",
+        "query": ".+",
+        "current": { "text": ".+", "value": ".+" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Hosts up",
+      "description": "1 if Prometheus can scrape the node exporter of the host.",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"cluster-systemd\", instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Failed now",
+      "description": "Number of units in the failed state now.",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Failed in time range",
+      "description": "Number of units that were in the failed state at a time in the selected range. Includes units that recovered.",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(max_over_time(node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}[$__range]) == 1) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 } ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Restarts in time range",
+      "description": "Automatic service restarts in the selected range. Needs the node exporter flag --collector.systemd.enable-restarts-metrics.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum(increase(node_systemd_service_restart_total{instance=~\"$instance\", name=~\"$unit\"}[$__range]))) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 } ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Units that failed in time range",
+      "description": "Units that were in the failed state at a time in the selected range. 'Now' shows if the unit is still failed.",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance, name) (max_over_time(node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}[$__range])) == 1",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "max by (instance, name) (node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}) and on (instance, name) (max by (instance, name) (max_over_time(node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}[$__range])) == 1)",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        { "id": "merge", "options": {} },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true, "Value #A": true },
+            "indexByName": { "instance": 0, "name": 1, "Value #B": 2 },
+            "renameByName": { "instance": "Host", "name": "Unit", "Value #B": "Now" }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Now" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  { "type": "value", "options": { "0": { "text": "recovered", "color": "green" }, "1": { "text": "FAILED", "color": "red" } } }
+                ]
+              },
+              { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+              { "id": "custom.width", "value": 110 }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [ { "displayName": "Now", "desc": true } ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Services restarted in time range",
+      "description": "Services that systemd restarted automatically (Restart=). Needs the node exporter flag --collector.systemd.enable-restarts-metrics.",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "round(sum by (instance, name) (increase(node_systemd_service_restart_total{instance=~\"$instance\", name=~\"$unit\"}[$__range]))) > 0",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "instance": 0, "name": 1, "Value": 2 },
+            "renameByName": { "instance": "Host", "name": "Unit", "Value": "Restarts" }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Restarts" },
+            "properties": [
+              { "id": "decimals", "value": 0 },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "orange", "value": null }, { "color": "red", "value": 5 } ] } },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "custom.width", "value": 110 }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [ { "displayName": "Restarts", "desc": true } ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "state-timeline",
+      "title": "State timeline of units with issues",
+      "description": "State over time of units that failed or restarted in the selected range. Compare with the deploy time.",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, name) (\n    node_systemd_unit_state{state=\"active\", instance=~\"$instance\", name=~\"$unit\"} * 1\n  or node_systemd_unit_state{state=~\"activating|deactivating\", instance=~\"$instance\", name=~\"$unit\"} * 2\n  or node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"} * 3\n)\nand on (instance, name) (\n    max by (instance, name) (max_over_time(node_systemd_unit_state{state=\"failed\", instance=~\"$instance\", name=~\"$unit\"}[$__range])) == 1\n  or sum by (instance, name) (increase(node_systemd_service_restart_total{instance=~\"$instance\", name=~\"$unit\"}[$__range])) > 0\n)",
+          "legendFormat": "{{instance}} {{name}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "inactive", "color": "#808080" },
+                "1": { "text": "active", "color": "green" },
+                "2": { "text": "activating", "color": "orange" },
+                "3": { "text": "failed", "color": "red" }
+              }
+            }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "#808080", "value": null } ] },
+          "custom": { "fillOpacity": 80, "lineWidth": 0 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8,
+        "alignValue": "left",
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "All services",
+      "description": "Current state of all .service units. Most oneshot services are inactive when healthy.",
+      "gridPos": { "x": 0, "y": 22, "w": 24, "h": 14 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, name, type) (\n    node_systemd_unit_state{state=\"active\", name=~\".+[.]service\", name=~\"$unit\", instance=~\"$instance\"} * 1\n  or node_systemd_unit_state{state=~\"activating|deactivating\", name=~\".+[.]service\", name=~\"$unit\", instance=~\"$instance\"} * 2\n  or node_systemd_unit_state{state=\"failed\", name=~\".+[.]service\", name=~\"$unit\", instance=~\"$instance\"} * 3\n)",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "instance": 0, "name": 1, "type": 2, "Value": 3 },
+            "renameByName": { "instance": "Host", "name": "Unit", "type": "Type", "Value": "State" }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "filterable": true }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "State" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": { "text": "inactive", "color": "#808080" },
+                      "1": { "text": "active", "color": "green" },
+                      "2": { "text": "activating", "color": "orange" },
+                      "3": { "text": "failed", "color": "red" }
+                    }
+                  }
+                ]
+              },
+              { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+              { "id": "custom.width", "value": 120 }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [ { "displayName": "State", "desc": true } ]
+      }
+    }
+  ]
+}

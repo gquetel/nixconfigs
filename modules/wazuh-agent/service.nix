@@ -126,6 +126,17 @@ in
           outside the Nix store.
         '';
       };
+
+      serverCaFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        example = "/etc/ssl/wazuh-ca.pem";
+        description = ''
+          CA certificates that sign the manager enrollment certificate. When
+          set, the agent enrolls only with a manager whose certificate is
+          signed by them and names `manager.address`.
+        '';
+      };
     };
 
     settings = lib.mkOption {
@@ -164,6 +175,9 @@ in
               enabled = "yes";
               agent_name = cfg.enrollment.agentName;
               port = cfg.enrollment.port;
+            }
+            // lib.optionalAttrs (cfg.enrollment.serverCaFile != null) {
+              server_ca_path = "${cfg.enrollment.serverCaFile}";
             };
             # With "yes", the agent restarts itself through wazuh-control, outside
             # of systemd.

@@ -1,4 +1,33 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  # Refuses names outside *.mesh.gq. The Wazuh indexer gives rights by
+  # certificate subject (modules/wazuh-manager), so ACME must never issue a
+  # Wazuh name. step-ca reads provisioner policies only from its database,
+  # not from ca.json, so the template does the check.
+  acmeTemplate = pkgs.writeText "acme.tpl" ''
+    {{- range .SANs }}{{ if not (hasSuffix ".mesh.gq" .Value) }}{{ fail (printf "acme: %s is not a *.mesh.gq name" .Value) }}{{ end }}{{ end }}
+    {{- if and .Subject.CommonName (not (hasSuffix ".mesh.gq" .Subject.CommonName)) }}{{ fail "acme: the subject is not a *.mesh.gq name" }}{{ end }}
+    {
+      "subject": {{ toJson .Subject }},
+      "sans": {{ toJson .SANs }},
+    {{- if typeIs "*rsa.PublicKey" .Insecure.CR.PublicKey }}
+      "keyUsage": ["keyEncipherment", "digitalSignature"],
+    {{- else }}
+      "keyUsage": ["digitalSignature"],
+    {{- end }}
+      "extKeyUsage": ["serverAuth", "clientAuth"]
+    }
+  '';
+  wazuh = import ../wazuh-manager/step-ca.nix {
+    inherit lib pkgs;
+    ip = config.machine.meta.ipTailscale;
+  };
+in
 {
   # Some internal (tailnet) web applications cannot use Let's encrypt to generate
   # certificate: we do not own the domains used in the extra records fields.
@@ -60,7 +89,9 @@
               # Issue certificates that lasts a week rather  than 24h
               defaultTLSCertDuration = "168h";
             };
+            options.x509.templateFile = "${acmeTemplate}";
           }
+          wazuh.provisioner
         ];
 
       };
@@ -80,6 +111,9 @@
   # headscale answers, and headscale is served by nginx on this host.
   boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
+  # Restart, not stop and start late: in the same switch, wazuh-setup asks it
+  # for certificates during the home-manager activation.
+  systemd.services.step-ca.stopIfChanged = false;
   security.acme.defaults.renewInterval = "hourly";
 
   # Certificate for this Vhost will be located under: /var/lib/acme/ca.mesh.gq
