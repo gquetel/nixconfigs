@@ -13,6 +13,8 @@ let
   # 0700, so the files in it can be 0644: the containers read them as UID 1000
   # of their own user namespace.
   stack = "${home}/stack";
+  # The step-ca certificates. Mounted as a directory in the indexer.
+  certs = "${stack}/certs";
   netName = "wazuh-net";
   domain = "wazuh.mesh.gq";
   dexUrl = "https://dex.mesh.gq";
@@ -60,7 +62,8 @@ let
     }
   '';
 
-  adminDn = "CN=admin,O=Wazuh";
+  # Only the step-ca `wazuh` provisioner issues O=Wazuh (see ./step-ca.nix).
+  adminDn = "CN=wazuh-admin,O=Wazuh";
   indexerDn = "CN=wazuh.indexer,O=Wazuh";
   indexerCerts = "/usr/share/wazuh-indexer/config/certs";
   securityDir = "/usr/share/wazuh-indexer/config/opensearch-security";
@@ -81,6 +84,8 @@ let
     "plugins.security.ssl.transport.pemkey_filepath" = "${indexerCerts}/indexer.key";
     "plugins.security.ssl.transport.pemtrustedcas_filepath" = "${indexerCerts}/root-ca.pem";
     "plugins.security.ssl.transport.enforce_hostname_verification" = false;
+    # Lets wazuh-cert-renew load a renewed certificate without a restart.
+    "plugins.security.ssl_cert_reload_enabled" = true;
     "plugins.security.authcz.admin_dn" = [ adminDn ];
     "plugins.security.nodes_dn" = [ indexerDn ];
     "plugins.security.restapi.roles_enabled" = [
@@ -125,7 +130,7 @@ let
               openid_connect_idp = {
                 enable_ssl = true;
                 verify_hostnames = true;
-                pemtrustedcas_filepath = "${indexerCerts}/step-ca.pem";
+                pemtrustedcas_filepath = "${indexerCerts}/root-ca.pem";
               };
             };
           };
@@ -181,44 +186,74 @@ let
     "opensearch_security.openid.client_secret" = "\${OIDC_CLIENT_SECRET}";
     "opensearch_security.openid.scope" = "openid profile email";
     "opensearch_security.openid.base_redirect_url" = "https://${domain}";
-    "opensearch_security.openid.root_ca" = "/usr/share/wazuh-dashboard/certs/step-ca.pem";
+    "opensearch_security.openid.root_ca" = "/usr/share/wazuh-dashboard/certs/root-ca.pem";
     "uiSettings.overrides.defaultRoute" = "/app/wz-home";
   };
 
   envFile = config.age.secrets."wazuh-server.env".path;
 
-  # Makes the private CA and the files that hold secrets. Certificates are
-  # made once; the other files at each start, from the agenix secrets.
+  ip = config.machine.meta.ipTailscale;
+  stepCaUrl = "https://${config.services.step-ca.address}:${toString config.services.step-ca.port}";
+  inherit (import ./step-ca.nix { inherit lib pkgs ip; }) certNames;
+
+  # Gets from step-ca each certificate that is missing or expires in less than
+  # 10 days (they last 30), and prints its name. To change the names of a
+  # certificate, delete its file.
+  certsScript = pkgs.writeShellApplication {
+    name = "wazuh-certs";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.openssl
+      pkgs.step-cli
+    ];
+    text = ''
+      umask 077
+      mkdir -p ${certs}
+      chmod 0755 ${certs}
+      install -m 0644 ${stepCa} ${certs}/root-ca.pem
+      ca=(--ca-url ${stepCaUrl} --root ${stepCa})
+      ${lib.concatStrings (
+        lib.mapAttrsToList (name: sans: ''
+          if ! openssl x509 -checkend 864000 -noout -in ${certs}/${name}.pem 2>/dev/null; then
+            token=$(step ca token ${
+              lib.escapeShellArgs (
+                [ (lib.head sans) ]
+                ++ lib.concatMap (n: [
+                  "--san"
+                  n
+                ]) sans
+              )
+            } \
+              "''${ca[@]}" --issuer wazuh --key ${config.age.secrets."step-ca-wazuh.jwk".path})
+            step ca certificate ${lib.head sans} ${certs}/${name}.pem ${certs}/${name}.tmp "''${ca[@]}" \
+              --token "$token" --force
+            # OpenSearch reads only PKCS#8 keys.
+            openssl pkcs8 -topk8 -nocrypt -in ${certs}/${name}.tmp -out ${certs}/${name}.key
+            rm ${certs}/${name}.tmp
+            chmod 0644 ${certs}/${name}.pem ${certs}/${name}.key
+            echo ${name}
+          fi
+        '') certNames
+      )}
+    '';
+  };
+
+  # Gets the certificates, and makes the files that hold secrets from the
+  # agenix secrets.
   setup = pkgs.writeShellApplication {
     name = "wazuh-setup";
     runtimeInputs = [
       pkgs.apacheHttpd
       pkgs.coreutils
-      pkgs.openssl
     ];
     text = ''
+      ${lib.getExe certsScript}
       umask 077
-      mkdir -p ${stack}
       cd ${stack}
       set -a
       # shellcheck disable=SC1091
       . ${envFile}
       set +a
-
-      if [ ! -f root-ca.pem ]; then
-        openssl req -x509 -newkey rsa:3072 -nodes -days 3650 \
-          -subj "/O=Wazuh/CN=wazuh-root-ca" -keyout root-ca.key -out root-ca.pem
-      fi
-      cert() {
-        [ -f "$1.pem" ] && return
-        openssl req -new -newkey rsa:3072 -nodes -subj "$2" -keyout "$1.key" -out "$1.csr"
-        openssl x509 -req -in "$1.csr" -CA root-ca.pem -CAkey root-ca.key -CAcreateserial \
-          -days 3650 -extfile <(printf 'subjectAltName=%s' "$3") -out "$1.pem"
-        rm "$1.csr"
-      }
-      cert indexer "/O=Wazuh/CN=wazuh.indexer" "DNS:wazuh.indexer,DNS:localhost,IP:127.0.0.1"
-      cert admin "/O=Wazuh/CN=admin" "DNS:admin"
-      cert manager "/O=Wazuh/CN=wazuh.manager" "DNS:wazuh.manager"
 
       hash() { htpasswd -nbBC 12 "" "$1" | cut -d: -f2; }
       cat > internal_users.yml <<EOF
@@ -232,6 +267,8 @@ let
       kibanaserver:
         hash: "$(hash "$DASHBOARD_PASSWORD")"
         reserved: true
+      ${readerUser}:
+        hash: "$(hash "$ALERT_READER_PASSWORD")"
       EOF
 
       # run_as off: every dashboard user reaches the manager API as wazuh-wui.
@@ -247,24 +284,74 @@ let
 
       printf 'OIDC_CLIENT_SECRET=%s\n' "$(cat ${config.age.secrets.dex-wazuh-secret.path})" > dashboard.env
 
-      chmod 0644 ./*.pem admin.key indexer.key manager.key internal_users.yml wazuh.yml
+      chmod 0644 internal_users.yml wazuh.yml
     '';
   };
 
   # Applies the security files (users, OIDC, role mapping) to the running
   # indexer. The indexer reads them itself only when it creates its security
   # index, on the first start. Waits up to 5 min for the indexer to answer.
+  # securityadmin replaces all roles and mappings, so the alert reader role is
+  # added after it, through the REST API.
   securityAdmin = pkgs.writeShellScript "wazuh-indexer-securityadmin" ''
+    set -e
     podman=${lib.getExe pkgs.podman}
+    ${indexerApi}
     for _ in $(${pkgs.coreutils}/bin/seq 60); do
       $podman exec wazuh-indexer curl -sk -o /dev/null https://127.0.0.1:9200 && break
       ${pkgs.coreutils}/bin/sleep 5
     done
-    exec $podman exec -e JAVA_HOME=/usr/share/wazuh-indexer/jdk wazuh-indexer \
+    $podman exec -e JAVA_HOME=/usr/share/wazuh-indexer/jdk wazuh-indexer \
       bash /usr/share/wazuh-indexer/plugins/opensearch-security/tools/securityadmin.sh \
       -cd ${securityDir} -icl -nhnv -h 127.0.0.1 \
       -cacert ${indexerCerts}/root-ca.pem -cert ${indexerCerts}/admin.pem -key ${indexerCerts}/admin.key
+    api roles/${readerUser} ${lib.escapeShellArg (builtins.toJSON readerRole)}
+    api rolesmapping/${readerUser} ${lib.escapeShellArg (builtins.toJSON { users = [ readerUser ]; })}
   '';
+
+  # api PATH [BODY]: PUT on the indexer security REST API, as the admin
+  # certificate. Needs $podman.
+  indexerApi = ''
+    api() {
+      $podman exec wazuh-indexer curl -sSf -o /dev/null -X PUT -H 'Content-Type: application/json' \
+        --cacert ${indexerCerts}/root-ca.pem --cert ${indexerCerts}/admin.pem --key ${indexerCerts}/admin.key \
+        "https://127.0.0.1:9200/_plugins/_security/api/$1" ''${2:+-d "$2"}
+    }
+  '';
+
+  # The indexer loads a new certificate without a restart. Filebeat and
+  # wazuh-authd read theirs only at start, so the manager restarts.
+  renew = pkgs.writeShellApplication {
+    name = "wazuh-cert-renew";
+    runtimeInputs = [
+      pkgs.gnugrep
+      pkgs.podman
+      pkgs.systemd
+    ];
+    text = ''
+      podman=podman
+      ${indexerApi}
+      renewed=$(${lib.getExe certsScript})
+      if grep -qx indexer <<< "$renewed"; then
+        api ssl/http/reloadcerts
+        api ssl/transport/reloadcerts
+      fi
+      if grep -qx manager <<< "$renewed"; then
+        systemctl --user restart podman-wazuh-manager.service
+      fi
+    '';
+  };
+
+  readerUser = "alert-reader";
+  readerRole = {
+    cluster_permissions = [ "cluster:monitor/health" ];
+    index_permissions = [
+      {
+        index_patterns = [ "wazuh-alerts-*" ];
+        allowed_actions = [ "read" ];
+      }
+    ];
+  };
 
   network = [ "${netName}.network" ];
   hardening = [ "--security-opt=no-new-privileges" ];
@@ -313,6 +400,15 @@ in
     };
 
     boot.kernel.sysctl."vm.max_map_count" = 262144;
+    # The indexer port is for AiSOC on this host only. tailscaled accepts all
+    # tailscale0 traffic before nixos-fw, so the drop is in the raw table.
+    networking.firewall.extraCommands = ''
+      for ipt in iptables ip6tables; do
+        $ipt -t raw -D PREROUTING -i tailscale0 -p tcp --dport 9200 -j DROP 2>/dev/null || true
+        $ipt -t raw -A PREROUTING -i tailscale0 -p tcp --dport 9200 -j DROP
+      done
+    '';
+
     home-manager.useGlobalPkgs = true;
     home-manager.useUserPackages = true;
     home-manager.users.${user} = {
@@ -340,6 +436,25 @@ in
           ExecStart = lib.getExe setup;
         };
         Install.WantedBy = [ "default.target" ];
+      };
+
+      systemd.user.services.wazuh-cert-renew = {
+        Unit = {
+          Description = "Renew the Wazuh certificates";
+          After = [ "wazuh-setup.service" ];
+        };
+        Service = {
+          Type = "oneshot";
+          ExecStart = lib.getExe renew;
+        };
+      };
+      systemd.user.timers.wazuh-cert-renew = {
+        Timer = {
+          OnCalendar = "daily";
+          RandomizedDelaySec = "1h";
+          Persistent = true;
+        };
+        Install.WantedBy = [ "timers.target" ];
       };
 
       # Runs at each start of the indexer, after the container starts. Type
@@ -401,9 +516,11 @@ in
             "wodles:/var/ossec/wodles"
             "filebeat_etc:/etc/filebeat"
             "filebeat_var:/var/lib/filebeat"
-            "${stack}/root-ca.pem:/etc/ssl/root-ca.pem:ro"
-            "${stack}/manager.pem:/etc/ssl/filebeat.pem:ro"
-            "${stack}/manager.key:/etc/ssl/filebeat.key:ro"
+            "${stepCa}:/etc/ssl/root-ca.pem:ro"
+            "${certs}/manager.pem:/etc/ssl/filebeat.pem:ro"
+            "${certs}/manager.key:/etc/ssl/filebeat.key:ro"
+            "${certs}/manager.pem:/var/ossec/etc/sslmanager.cert:ro"
+            "${certs}/manager.key:/var/ossec/etc/sslmanager.key:ro"
             "${ossecConf}:/wazuh-config-mount/etc/ossec.conf:ro"
             "${config.age.secrets."wazuh-authd.pass".path}:/wazuh-config-mount/etc/authd.pass:ro"
           ];
@@ -420,16 +537,15 @@ in
           image = image "indexer";
           inherit network;
           networkAlias = [ "wazuh.indexer" ];
+          # For AiSOC on this host, which reaches it at the Tailscale address
+          # through lo.
+          ports = [ "9200:9200" ];
           environment.OPENSEARCH_JAVA_OPTS = "-Xms1g -Xmx1g";
           volumes = [
             "indexer_data:/var/lib/wazuh-indexer"
             "${indexerConf}:/usr/share/wazuh-indexer/config/opensearch.yml:ro"
-            "${stack}/root-ca.pem:${indexerCerts}/root-ca.pem:ro"
-            "${stack}/indexer.pem:${indexerCerts}/indexer.pem:ro"
-            "${stack}/indexer.key:${indexerCerts}/indexer.key:ro"
-            "${stack}/admin.pem:${indexerCerts}/admin.pem:ro"
-            "${stack}/admin.key:${indexerCerts}/admin.key:ro"
-            "${stepCa}:${indexerCerts}/step-ca.pem:ro"
+            # A directory, so that a renewed certificate replaces the mounted file.
+            "${certs}:${indexerCerts}:ro"
             "${securityConf}:${securityDir}/config.yml:ro"
             "${rolesMapping}:${securityDir}/roles_mapping.yml:ro"
             "${stack}/internal_users.yml:${securityDir}/internal_users.yml:ro"
@@ -458,8 +574,7 @@ in
             "dashboard_custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom"
             "${dashboardConf}:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro"
             "${stack}/wazuh.yml:/usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml"
-            "${stack}/root-ca.pem:/usr/share/wazuh-dashboard/certs/root-ca.pem:ro"
-            "${stepCa}:/usr/share/wazuh-dashboard/certs/step-ca.pem:ro"
+            "${stepCa}:/usr/share/wazuh-dashboard/certs/root-ca.pem:ro"
           ];
           extraPodmanArgs = hardening;
           extraConfig = lib.recursiveUpdate containerUnit {
@@ -494,6 +609,11 @@ in
       };
       dex-wazuh-secret = {
         file = ../../secrets/dex-wazuh-secret.age;
+        owner = user;
+        group = user;
+      };
+      "step-ca-wazuh.jwk" = {
+        file = ../../secrets/step-ca-wazuh.jwk.age;
         owner = user;
         group = user;
       };

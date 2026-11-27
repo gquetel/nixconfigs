@@ -17,6 +17,7 @@
     ../../modules/prometheus
     ../../modules/wazuh-agent
     ../../modules/wazuh-manager
+    ../../modules/aisoc
     "${(import ../../npins).agenix}/modules/age.nix"
   ];
 
@@ -97,6 +98,10 @@
   wazuh-manager = {
     enable = true;
     admins = [ "gquetel@mail.foo.gq" ];
+  };
+  aisoc = {
+    enable = true;
+    ssoDomain = "mail.foo.gq";
   };
 
   # ---------------- age secrets ----------------

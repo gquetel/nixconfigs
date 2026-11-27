@@ -52,6 +52,13 @@ in
   "grafana-secret-key.age".publicKeys = [ system-garmr ] ++ users;
   "plane.env.age".publicKeys = [ system-garmr ] ++ users;
   "wazuh-server.env.age".publicKeys = [ system-garmr ] ++ users;
+  "aisoc.env.age".publicKeys = [ system-garmr ] ++ users;
+  "step-ca-wazuh.jwk.age".publicKeys = [ system-garmr ] ++ users;
+  "dex-aisoc-secret.age".publicKeys = [
+    system-strix
+    system-garmr
+  ]
+  ++ users;
   "dex-wazuh-secret.age".publicKeys = [
     system-strix
     system-garmr

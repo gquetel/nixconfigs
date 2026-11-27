@@ -17,7 +17,11 @@ in
   services.wazuh-agent = {
     enable = true;
     manager.address = nodes.garmr.config.machine.meta.ipTailscale;
-    enrollment.passwordFile = config.age.secrets."wazuh-authd.pass".path;
+    enrollment = {
+      passwordFile = config.age.secrets."wazuh-authd.pass".path;
+      # The manager enrollment certificate comes from step-ca.
+      serverCaFile = ../step-ca/roots.pem;
+    };
     settings.localfile = [
       {
         log_format = "audit";

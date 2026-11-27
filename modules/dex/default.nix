@@ -48,6 +48,12 @@ in
           secretFile = config.age.secrets.dex-wazuh-secret.path;
         }
         {
+          id = "aisoc";
+          name = "AiSOC Client";
+          redirectURIs = [ "https://aisoc.mesh.gq/auth/oidc/callback" ];
+          secretFile = config.age.secrets.dex-aisoc-secret.path;
+        }
+        {
           id = "backrest";
           name = "Backrest Client";
           # Consumed by the oauth2-proxy fronting Backrest on garmr.
@@ -90,4 +96,5 @@ in
   age.secrets.dex-hindsight-secret.file = ../../secrets/dex-hindsight-secret.age;
   age.secrets.dex-wazuh-secret.file = ../../secrets/dex-wazuh-secret.age;
   age.secrets.dex-backrest-secret.file = ../../secrets/dex-backrest-secret.age;
+  age.secrets.dex-aisoc-secret.file = ../../secrets/dex-aisoc-secret.age;
 }

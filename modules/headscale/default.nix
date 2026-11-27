@@ -108,6 +108,11 @@
             type = "A";
             value = nodes.garmr.config.machine.meta.ipTailscale;
           }
+          {
+            name = "aisoc.mesh.gq";
+            type = "A";
+            value = nodes.garmr.config.machine.meta.ipTailscale;
+          }
 
           {
             name = "mlflow.mesh.gq";

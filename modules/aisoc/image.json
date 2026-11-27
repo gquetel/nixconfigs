@@ -1,0 +1,23 @@
+{
+  "rev": "d7a3ab3df466101873ff991fe5102e580802c066",
+  "srcHash": "sha256-wtJAignorIlUUNTXFbtvB2TxOF+6LMBkjz6iZvxUXAc=",
+  "digests": {
+    "core-api": "sha256:82723b05760d76ce2009272a70041352d69149e77ee8e526e6cdb7f580cbd79b",
+    "ingest": "sha256:fe7e84918b81add7e51b25b1906029713196c9094951c358d01e49a606babd77",
+    "fusion": "sha256:053fe8ad6d2a9bd352b6cf0eb2d0f38e4fc6512deb8e66d62e0c103edf3270df",
+    "agents": "sha256:aa299b41781c3a4ad36ebcbf5676939f3f5606293ddcdd14d15ddba15b4118d9",
+    "actions": "sha256:34f2023c8da42ca9f29d454fee6c224474b23932e6bf2c0eaad85f8d0b78c8fa",
+    "connectors": "sha256:bac9c209334afa918a56ce870bfbfbb4b9329e658822fa683199415d036e965c",
+    "threatintel": "sha256:d09c680941190fbc11fe7eac1c15be1fe46e6e14f70c20b0b207a9acd4e4abd1",
+    "realtime": "sha256:8af7469cc1c670b09cc56cc9db753d04233786f65e7bedcbbee909c990e0fcb4",
+    "web": "sha256:aafcd812f0b27d819fa5b231c63b72771e0812ffed5b278493db1f127bb84cf5"
+  },
+  "deps": {
+    "postgres": "docker.io/library/postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+    "redis": "docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+    "zookeeper": "docker.io/confluentinc/cp-zookeeper:7.5.0@sha256:02f6c042bb9a7844382fc4cedc513a44585d8a5acae873fb9e510e3ca9dcabc6",
+    "kafka": "docker.io/confluentinc/cp-kafka:7.5.0@sha256:fbbb6fa11b258a88b83f54d4f0bddfcffbf2279f99d66a843486e3da7bdfbf41",
+    "qdrant": "docker.io/qdrant/qdrant:v1.7.0@sha256:ff1639878418c0572f50a7e1314874e399537eb97e6d2f42d6b987a07a2c4c4f",
+    "litellm": "ghcr.io/berriai/litellm:v1.102.1@sha256:87f34979b9f8cb274fac90ca8a4fdda07d8480de22755562a26adeb95ce20d02"
+  }
+}
