@@ -63,9 +63,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "261da08e05c7bf897bfbb40d4418b5de56ba5bb0",
-      "url": "https://github.com/dedala-app/dedala/archive/261da08e05c7bf897bfbb40d4418b5de56ba5bb0.tar.gz",
-      "hash": "sha256-+KxTaUZ76z9D4F4iw6oHkTRah4p6d874v3pCvdQ8tZw="
+      "revision": "0dbedd35d0fe1020fc37e8e3e857cb04b8ae7559",
+      "url": "https://github.com/dedala-app/dedala/archive/0dbedd35d0fe1020fc37e8e3e857cb04b8ae7559.tar.gz",
+      "hash": "sha256-g4vGZgBDdloJukk5HiKpqOft2f1WLDOXDFhLQWPWsAE="
     },
     "disko": {
       "type": "GitRelease",
