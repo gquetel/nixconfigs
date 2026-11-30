@@ -31,6 +31,19 @@
     # Enable firewall
     networking.firewall.enable = true;
 
+    # Blocked distracting websites.
+    networking.hosts =
+      let
+        blocked = [
+          "x.com"
+          "instagram.com"
+        ];
+      in
+      {
+        "0.0.0.0" = blocked;
+        "::" = blocked;
+      };
+
     # Use latest kernel version.
     boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
 
