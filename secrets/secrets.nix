@@ -82,6 +82,7 @@ in
   "hermes-cookie-secret.age".publicKeys = [ system-vapula ] ++ users;
   "hermes.env.age".publicKeys = [ system-vapula ] ++ users;
   "hermes-plane-token.age".publicKeys = [ system-vapula ] ++ users;
+  "hermes-dashboard.env.age".publicKeys = [ system-vapula ] ++ users;
   "agent-secrets.env.age".publicKeys = [ system-vapula ] ++ users;
   "hindsight.env.age".publicKeys = [ system-vapula ] ++ users;
   "hindsight-inference.env.age".publicKeys = [ system-vapula ] ++ users;

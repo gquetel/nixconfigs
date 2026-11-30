@@ -9,14 +9,14 @@
 # This module does not package the app. `hda-mcp` clones or pulls
 # gquetel/hda-bot into /var/lib/hda/app on start and runs it from there.
 # Hermes calls it as /run/current-system/sw/bin/hda-mcp (mcp_servers.HDA in
-# ~/.hermes/config.yaml).
+# $HERMES_HOME/config.yaml).
 let
   cfg = config.hda;
   stateDir = "/var/lib/hda";
   appDir = "${stateDir}/app";
 
-  user = config.hermes.user;
-  group = config.users.users.${user}.group;
+  inherit (config.services.hermes-agent) user group;
+  hermesStateDir = config.services.hermes-agent.stateDir;
 
   # Same packages as the app's shell.nix.
   python = pkgs.python3.withPackages (ps: [
@@ -111,8 +111,6 @@ in
       "e ${stateDir}/cache - - - 90d"
     ]
     # Hermes loads the app's skills from its own skills directory.
-    ++ map (
-      s: "L+ ${config.users.users.${user}.home}/.hermes/skills/${s} - - - - ${appDir}/hermes/skills/${s}"
-    ) skills;
+    ++ map (s: "L+ ${hermesStateDir}/.hermes/skills/${s} - - - - ${appDir}/hermes/skills/${s}") skills;
   };
 }

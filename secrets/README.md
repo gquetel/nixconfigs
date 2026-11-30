@@ -44,6 +44,7 @@ use it and the admin user keys. Below, we list what each file contains.
 | `hermes-cookie-secret.age`       | Cookie secret of the Hermes oauth2-proxy.                                         |
 | `hermes.env.age`                 | Provider API keys and other env variables for Hermes.                             |
 | `hermes-plane-token.age`         | Plane API token and other env variables the agent VM needs to reach Plane.        |
+| `hermes-dashboard.env.age`       | Hermes keys first entered in its dashboard: Anthropic, Telegram, GitHub, Zotero.  |
 | `agent-secrets.env.age`          | Env variables of the agent VM, such as `CLAUDE_CODE_OAUTH_TOKEN`.                 |
 | `hindsight.env.age`              | `POSTGRES_PASSWORD`, `HINDSIGHT_API_DATABASE_URL` `HINDSIGHT_API_TENANT_API_KEY`. |
 | `hindsight-inference.env.age`    | `HINDSIGHT_API_LLM_API_KEY` of the `inference` LLM backend.                       |
