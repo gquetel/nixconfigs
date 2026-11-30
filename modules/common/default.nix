@@ -37,6 +37,7 @@
         blocked = [
           "x.com"
           "instagram.com"
+          "www.instagram.com"
         ];
       in
       {
