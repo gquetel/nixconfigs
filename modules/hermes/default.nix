@@ -56,11 +56,15 @@ in
   config = lib.mkIf cfg.enable {
     services.hermes-agent = {
       enable = true;
-      # `hermes` CLI for login users, on the same state as the service.
+      # `hermes` CLI on the service state: `sudo -iu hermes hermes ...`.
+      # Keep the hermes group without other members: the gateway rejects a
+      # group-writable HERMES_HOME when the group is shared.
       addToSystemPackages = true;
       backend.mode = "dashboard";
       # The module links each plugin under this prefix.
       settings.memory.provider = "nix-managed-hindsight";
+      # Merged into config.yaml: keeps its provider and base_url.
+      settings.model.default = "deepseek-v4.1-flash";
 
       # Later files win on duplicate keys.
       environmentFiles = [
@@ -109,11 +113,9 @@ in
         nodejs
         python3
         unstable.uv
+        nix-update
       ];
     };
-
-    # Login users share the agent's state through the hermes group.
-    users.users.gquetel.extraGroups = [ hermesCfg.group ];
 
     systemd.services.oauth2-proxy = {
       after = [ "tailscale-online.service" ];
