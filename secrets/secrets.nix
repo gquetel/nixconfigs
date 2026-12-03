@@ -1,15 +1,14 @@
 let
-  # List of all systems / users public keys.
-  # Can be found under /etc/ssh/*.pub
-  system-strix = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEvHay0sNHYnR3of3Kb+shjU6F6aBhvvTnKoIjdfhw75 root@strix";
-  system-garmr = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINyVDTeg/odX9AQso1e9yyFXUNwrxIU/XQGMmHJHZ59X root@garmr";
-  system-vapula = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJS3TWYs0F4beUVQHE4XXBi+0jqI/stwN7FVx6AK9E/Q root@nixos";
-  system-scylla = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK7rePqrc63RwbDDBA1K6cwfvs43XWnGuwmByure5XBA root@scylla";
-  system-charybdis = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICXm/0/TLnyVSnVIfZeMJv++ubX4nMJCTrK92sTYzDHN root@charybdis";
-  system-surtr = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDUaxCpfBb94BRWBzicB4DuGLKWSy1GkpBY9vz5x+QzK root@surtr";
-  system-fafnir = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKOPRjYMWMwu6/GYFn/TWgVRXyx8Rnyf6sKa/H4Xo6xE root@fafnir";
+  # Post-quantum age public key (age1pq1…) of a host or user.
+  key = name: builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile (./keys + "/${name}.pub"));
 
-  inherit (import ../keys.nix) gquetel-scylla gquetel-charybdis gquetel-surtr;
+  system-strix = key "strix";
+  system-garmr = key "garmr";
+  system-vapula = key "vapula";
+  system-scylla = key "scylla";
+  system-fafnir = key "fafnir";
+
+  gquetel-scylla = key "gquetel-scylla";
 
   servers = [
     system-strix
@@ -19,13 +18,9 @@ let
   ];
   workstations = [
     system-scylla
-    system-charybdis
-    system-surtr
   ];
   users = [
     gquetel-scylla
-    gquetel-charybdis
-    gquetel-surtr
   ];
 in
 {

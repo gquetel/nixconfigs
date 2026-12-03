@@ -28,6 +28,9 @@
       (builtins.readFile ../step-ca/roots.pem)
     ];
 
+    # PQ key that agenix decrypts with on each platform
+    age.identityPaths = [ "/etc/age/host-pq.key" ];
+
     # Enable firewall
     networking.firewall.enable = true;
 

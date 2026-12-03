@@ -183,14 +183,6 @@
     };
   #  ---------------- End SLOP ----------------
 
-  # This is so that agenix decrypts with the SSH host key. We enable
-  # openssh but don't open firewall nor enable auth.
-  services.openssh = {
-    enable = true;
-    openFirewall = false;
-    settings.PasswordAuthentication = false;
-  };
-
   # ---------------- Custom services  ----------------
   environment.systemPackages = with pkgs; [
     gnome-tweaks
