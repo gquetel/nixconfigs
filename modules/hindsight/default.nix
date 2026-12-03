@@ -52,7 +52,7 @@ let
       environment = {
         HINDSIGHT_API_LLM_PROVIDER = "openai";
         HINDSIGHT_API_LLM_BASE_URL = "https://inference.luj.fr/v1";
-        HINDSIGHT_API_LLM_MODEL = "deepseek-v4-flash";
+        HINDSIGHT_API_LLM_MODEL = "deepseek-v4.1-flash";
         # The endpoint queues parallel requests: more of them only make each
         # one wait past the timeout, and each timeout causes a retry.
         HINDSIGHT_API_LLM_MAX_CONCURRENT = "2";

@@ -63,8 +63,6 @@ in
       backend.mode = "dashboard";
       # The module links each plugin under this prefix.
       settings.memory.provider = "nix-managed-hindsight";
-      # Merged into config.yaml: keeps its provider and base_url.
-      settings.model.default = "deepseek-v4.1-flash";
 
       # Later files win on duplicate keys.
       environmentFiles = [

@@ -17,7 +17,7 @@ let
   webPort = 3010;
   dexUrl = "https://dex.mesh.gq";
   llmUrl = "https://inference.luj.fr/v1";
-  llmModel = "openai/deepseek-v4-flash";
+  llmModel = "openai/deepseek-v4.1-flash";
 
   # CAs to trust, some public ones and our step ca one.
   caBundle = pkgs.runCommand "aisoc-ca-bundle.pem" { } ''
