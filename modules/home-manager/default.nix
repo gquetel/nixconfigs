@@ -216,7 +216,7 @@ in
                 njpwerner.autodocstring
                 redhat.vscode-yaml
                 tamasfe.even-better-toml
-                valentjn.vscode-ltex
+                ltex-plus.vscode-ltex-plus
                 yzhang.markdown-all-in-one
               ]
               ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace ([

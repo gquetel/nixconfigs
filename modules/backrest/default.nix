@@ -90,6 +90,10 @@ in
       upstream = [ "http://127.0.0.1:${toString cfg.port}" ];
       email.addresses = lib.concatStringsSep "\n" cfg.allowedEmails;
       reverseProxy = true;
+      trustedProxyIP = [
+        "127.0.0.1"
+        "::1"
+      ];
       cookie = {
         secure = true;
         secretFile = config.age.secrets.backrest-cookie-secret.path;
