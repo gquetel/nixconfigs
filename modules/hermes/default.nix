@@ -56,9 +56,6 @@ in
   config = lib.mkIf cfg.enable {
     services.hermes-agent = {
       enable = true;
-      # `hermes` CLI on the service state: `sudo -iu hermes hermes ...`.
-      # Keep the hermes group without other members: the gateway rejects a
-      # group-writable HERMES_HOME when the group is shared.
       addToSystemPackages = true;
       backend.mode = "dashboard";
       # The module links each plugin under this prefix.
@@ -114,6 +111,23 @@ in
         nix-update
       ];
     };
+
+    # This allows to do passwordless sudo hermes
+    security.sudo.extraRules = [
+      {
+        users = [ "gquetel" ];
+        runAs = hermesCfg.user;
+        commands = [
+          {
+            command = "/run/current-system/sw/bin/hermes";
+            options = [
+              "NOPASSWD"
+              "SETENV"
+            ];
+          }
+        ];
+      }
+    ];
 
     systemd.services.oauth2-proxy = {
       after = [ "tailscale-online.service" ];
