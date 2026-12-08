@@ -80,7 +80,7 @@ in
         {
           # Hermes agent account for Outline. Password: secrets/hermes-outline-password.age
           email = "hermes@foo.gq";
-          hash = "$2b$10$HmBGPWfbTKhTSadzhKKkpe0LeEx1tQTOSHixZumr6shLIyEu8tG1y";
+          hash = "$2b$10$XHz4.hr6LBJwyy1.a09fsOyMGKDADcxnA9JR77JN0sfgLZ56eDUIG";
           username = "hermes";
           userID = "0c6ee86f-3b0c-4a79-9db6-4e7503a54722";
         }
