@@ -7,6 +7,7 @@ let
   system-vapula = key "vapula";
   system-scylla = key "scylla";
   system-fafnir = key "fafnir";
+  system-charybdis = key "charybdis";
 
   gquetel-scylla = key "gquetel-scylla";
 
@@ -18,6 +19,7 @@ let
   ];
   workstations = [
     system-scylla
+    system-charybdis
   ];
   users = [
     gquetel-scylla
