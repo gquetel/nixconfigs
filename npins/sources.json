@@ -91,13 +91,13 @@
         "repo": "hermes-agent"
       },
       "pre_releases": false,
-      "version_upper_bound": null,
+      "version_upper_bound": "2000.0.0",
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.23.0",
-      "revision": "df1774294af26285ae758c6114f3f2f60e2a602d",
-      "url": "https://api.github.com/repos/NousResearch/hermes-agent/tarball/refs/tags/v0.23.0",
-      "hash": "sha256-PzkocTi9jbkuht4cvpmXu/hTIAUNtE/xyivPoncNq8Y="
+      "version": "v1.0.0",
+      "revision": "c53eb4ed1981d8343aa7f64dbdf2444b3628a7a1",
+      "url": "https://api.github.com/repos/NousResearch/hermes-agent/tarball/refs/tags/v1.0.0",
+      "hash": "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo="
     },
     "home-manager": {
       "type": "Git",

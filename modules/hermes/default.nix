@@ -112,6 +112,11 @@ in
       ];
     };
 
+    # Upstream sets HERMES_MANAGED=true, which makes the dashboard
+    # refuse every config save...
+    systemd.services.hermes-agent.environment.HERMES_MANAGED = lib.mkForce "false";
+    systemd.services.hermes-backend.environment.HERMES_MANAGED = lib.mkForce "false";
+
     # This allows to do passwordless sudo hermes
     security.sudo.extraRules = [
       {
