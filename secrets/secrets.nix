@@ -71,12 +71,6 @@ in
 
   # Secrets for vapula machine
   "mullvad-pvkey.age".publicKeys = [ system-vapula ] ++ users;
-  "dex-hermes-secret.age".publicKeys = [
-    system-strix
-    system-vapula
-  ]
-  ++ users;
-  "hermes-cookie-secret.age".publicKeys = [ system-vapula ] ++ users;
   "hermes.env.age".publicKeys = [ system-vapula ] ++ users;
   "hermes-plane-token.age".publicKeys = [ system-vapula ] ++ users;
   "hermes-dashboard.env.age".publicKeys = [ system-vapula ] ++ users;

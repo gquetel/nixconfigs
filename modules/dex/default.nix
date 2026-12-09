@@ -30,9 +30,9 @@ in
         {
           id = "hermes";
           name = "Hermes Client";
-          # Consumed by the oauth2-proxy fronting the Hermes dashboard on vapula.
-          redirectURIs = [ "https://hermes.mesh.gq/oauth2/callback" ];
-          secretFile = config.age.secrets.dex-hermes-secret.path;
+          # Hermes' own OIDC sign-in, a PKCE client without a secret.
+          public = true;
+          redirectURIs = [ "https://hermes.mesh.gq/auth/callback" ];
         }
         {
           id = "hindsight";
@@ -90,9 +90,6 @@ in
 
   tailnet.vhosts."dex.mesh.gq".proxyPass = "http://127.0.0.1:${toString dexPort}";
 
-  # Hermes runs on vapula, not strix, so its module (which normally owns this
-  # secret) is never imported here to provide it.
-  age.secrets.dex-hermes-secret.file = ../../secrets/dex-hermes-secret.age;
   age.secrets.dex-hindsight-secret.file = ../../secrets/dex-hindsight-secret.age;
   age.secrets.dex-wazuh-secret.file = ../../secrets/dex-wazuh-secret.age;
   age.secrets.dex-backrest-secret.file = ../../secrets/dex-backrest-secret.age;

@@ -5,16 +5,15 @@
   inputs,
   ...
 }:
-# Hermes Agent, its web dashboard and messaging gateway, from Hermes' own
-# NixOS module. This file adds the login in front of the dashboard using dex.
+# Hermes Agent and its messaging gateway, which serves the Webapp, from Hermes'
+# own NixOS module. The Webapp signs in against dex through Hermes' own OIDC
+# plugin, which has no allowlist: every dex account can sign in.
 let
   cfg = config.hermes;
   hermesCfg = config.services.hermes-agent;
   hermesFlake = builtins.getFlake "github:NousResearch/hermes-agent/${inputs.hermes-agent.revision}";
 
-  # Binding to loopback disables Hermes' own auth gate and makes it reject any
-  # Host or Origin that isn't loopback. Both headers are rewritten below.
-  loopbackOrigin = "http://127.0.0.1:${toString hermesCfg.backend.port}";
+  webappPort = 9119;
 
   python = hermesCfg.package.python.pkgs;
 in
@@ -22,24 +21,12 @@ in
   imports = [ hermesFlake.nixosModules.default ];
 
   options.hermes = with lib; {
-    enable = mkEnableOption "Hermes Agent web dashboard";
+    enable = mkEnableOption "Hermes Agent and its Webapp";
 
     host = mkOption {
       type = types.str;
       default = "hermes.mesh.gq";
       description = "Tailnet-internal hostname serving the UI.";
-    };
-
-    authPort = mkOption {
-      type = types.port;
-      default = 9118;
-      description = "Loopback port oauth2-proxy listens on.";
-    };
-
-    allowedEmails = mkOption {
-      type = types.listOf types.str;
-      default = [ "gquetel@mail.foo.gq" ];
-      description = "Dex identities allowed to reach the dashboard.";
     };
 
     dedala.enable = mkEnableOption ''
@@ -57,9 +44,25 @@ in
     services.hermes-agent = {
       enable = true;
       addToSystemPackages = true;
-      backend.mode = "dashboard";
-      # The module links each plugin under this prefix.
-      settings.memory.provider = "nix-managed-hindsight";
+      # Upstream builds report 0.0.0, which fails the requires_hermes check of plugins.
+      package = hermesFlake.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+        version = lib.removePrefix "v" inputs.hermes-agent.version;
+      };
+      settings = {
+        # The module links each plugin under this prefix.
+        memory.provider = "nix-managed-hindsight";
+        webapp = {
+          enabled = true;
+          host = "127.0.0.1";
+          port = webappPort;
+          # Turns on the sign-in gate on the loopback bind.
+          public_url = "https://${cfg.host}";
+        };
+        dashboard.oauth.self_hosted = {
+          issuer = "https://dex.mesh.gq";
+          client_id = "hermes";
+        };
+      };
 
       # Later files win on duplicate keys.
       environmentFiles = [
@@ -77,6 +80,16 @@ in
           rev = "f14cc1eb5624b0374cb4d82768eb2e0b9c21ae24";
           rootDir = "hindsight-integrations/hermes";
           hash = "sha256-aT9DC6WjsYehRK8UCkkbSojSwGnUR5ubuPvNdOEaMik=";
+        })
+      ]
+      ++ [
+        (pkgs.fetchFromGitHub {
+          name = "claude-subscription-directsdk";
+          owner = "NousResearch";
+          repo = "hermes-official-plugins";
+          rev = "53b5b5b543e65c27c110bb985a7b36117d85274e";
+          rootDir = "claude-subscription-directsdk";
+          hash = "sha256-DYUmDom/tt+UIUEW7BWNV/Ni+3y9sfRy3ySy+gsLIVQ=";
         })
       ]
       ++ lib.optional cfg.dedala.enable (
@@ -109,13 +122,13 @@ in
         python3
         unstable.uv
         nix-update
+        unstable.claude-code
       ];
     };
 
-    # Upstream sets HERMES_MANAGED=true, which makes the dashboard
+    # Upstream sets HERMES_MANAGED=true, which makes the Webapp
     # refuse every config save...
     systemd.services.hermes-agent.environment.HERMES_MANAGED = lib.mkForce "false";
-    systemd.services.hermes-backend.environment.HERMES_MANAGED = lib.mkForce "false";
 
     # This allows to do passwordless sudo hermes
     security.sudo.extraRules = [
@@ -134,55 +147,16 @@ in
       }
     ];
 
-    systemd.services.oauth2-proxy = {
-      after = [ "tailscale-online.service" ];
-      requires = [ "tailscale-online.service" ];
-    };
-
-    services.oauth2-proxy = {
-      enable = true;
-      provider = "oidc";
-      oidcIssuerUrl = "https://dex.mesh.gq";
-      clientID = "hermes";
-      clientSecretFile = config.age.secrets.dex-hermes-secret.path;
-      scope = "openid email profile";
-      redirectURL = "https://${cfg.host}/oauth2/callback";
-      httpAddress = "http://127.0.0.1:${toString cfg.authPort}";
-      upstream = [ loopbackOrigin ];
-      email.addresses = lib.concatStringsSep "\n" cfg.allowedEmails;
-      reverseProxy = true;
-      passBasicAuth = false;
-
-      passHostHeader = false;
-      trustedProxyIP = [
-        "127.0.0.1"
-        "::1"
-      ];
-      cookie = {
-        secure = true;
-        secretFile = config.age.secrets.hermes-cookie-secret.path;
-      };
-      extraConfig = {
-        skip-provider-button = true;
-        flush-interval = "100ms";
-      };
-    };
-
-    age.secrets.dex-hermes-secret.file = ../../secrets/dex-hermes-secret.age;
-    age.secrets.hermes-cookie-secret.file = ../../secrets/hermes-cookie-secret.age;
     age.secrets.hermes-env.file = ../../secrets/hermes.env.age;
     age.secrets.hermes-dashboard-env.file = ../../secrets/hermes-dashboard.env.age;
     age.secrets.hermes-plane-token = lib.mkIf cfg.plane.enable {
       file = ../../secrets/hermes-plane-token.age;
     };
     tailnet.vhosts.${cfg.host} = {
-      proxyPass = "http://127.0.0.1:${toString cfg.authPort}";
+      proxyPass = "http://127.0.0.1:${toString webappPort}";
       # Agent events and terminals stream over websockets.
       proxyWebsockets = true;
       extraConfig = ''
-        # The browser sends the public host; Hermes only accepts loopback.
-        proxy_set_header Origin ${loopbackOrigin};
-
         proxy_buffering off;
         proxy_read_timeout 1d;
         client_max_body_size 0;
