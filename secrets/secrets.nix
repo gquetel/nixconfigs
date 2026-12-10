@@ -10,6 +10,7 @@ let
   system-charybdis = key "charybdis";
 
   gquetel-scylla = key "gquetel-scylla";
+  gquetel-charybdis = key "gquetel-charybdis";
 
   servers = [
     system-strix
@@ -23,6 +24,7 @@ let
   ];
   users = [
     gquetel-scylla
+    gquetel-charybdis
   ];
 in
 {
