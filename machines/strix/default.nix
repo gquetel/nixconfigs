@@ -150,8 +150,8 @@ in
     '';
   };
   systemd.services.nginx = {
-    after = [ "tailscale-online.service" ];
-    requires = [ "tailscale-online.service" ];
+    after = [ "tailscale-wait-online.service" ];
+    requires = [ "tailscale-wait-online.service" ];
   };
 
   # Route only ACME HTTP-01 challenge requests to vapula; everything else on

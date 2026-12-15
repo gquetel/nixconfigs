@@ -64,12 +64,12 @@ in
         # We want to listen on tailscale Ip. We wait that the service is Up.
         # Requires makes it that the service is only started once tailscaled is running.
         systemd.services.prometheus-node-exporter = {
-          after = [ "tailscale-online.service" ];
-          requires = [ "tailscale-online.service" ];
+          after = [ "tailscale-wait-online.service" ];
+          requires = [ "tailscale-wait-online.service" ];
         };
         systemd.services.prometheus = {
-          after = [ "tailscale-online.service" ];
-          requires = [ "tailscale-online.service" ];
+          after = [ "tailscale-wait-online.service" ];
+          requires = [ "tailscale-wait-online.service" ];
         };
       }
     )
@@ -83,8 +83,8 @@ in
       };
 
       systemd.services.prometheus-nginx-exporter = {
-        after = [ "tailscale-online.service" ];
-        requires = [ "tailscale-online.service" ];
+        after = [ "tailscale-wait-online.service" ];
+        requires = [ "tailscale-wait-online.service" ];
       };
 
       # Enable NGINX stub_status if not already configured

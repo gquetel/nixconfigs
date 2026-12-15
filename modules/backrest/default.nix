@@ -102,8 +102,8 @@ in
     };
     # Dex is reached over the tailnet.
     systemd.services.oauth2-proxy = {
-      after = [ "tailscale-online.service" ];
-      requires = [ "tailscale-online.service" ];
+      after = [ "tailscale-wait-online.service" ];
+      requires = [ "tailscale-wait-online.service" ];
     };
 
     tailnet.vhosts.${cfg.host} = {

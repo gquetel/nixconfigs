@@ -136,8 +136,8 @@ in
   };
 
   systemd.services.nginx = {
-    after = [ "tailscale-online.service" ];
-    requires = [ "tailscale-online.service" ];
+    after = [ "tailscale-wait-online.service" ];
+    requires = [ "tailscale-wait-online.service" ];
   };
 
   # ---------------- Modules ----------------
@@ -156,7 +156,7 @@ in
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         ExecStart = lib.concatStringsSep " " [
-          "${pkgs.unstable.tailscale}/bin/tailscaled"
+          "${pkgs.tailscale}/bin/tailscaled"
           "--tun=userspace-networking"
           "--statedir=/var/lib/tailscale-mullvad"
           "--socket=/run/tailscale-mullvad/tailscaled.sock"

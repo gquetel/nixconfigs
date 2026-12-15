@@ -120,7 +120,7 @@ in
         ripgrep
         nodejs
         python3
-        unstable.uv
+        uv
         nix-update
         unstable.claude-code
       ];

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
 
   # ----------------- mediaserver user & group -----------------
@@ -32,7 +32,6 @@
     enable = true;
     user = "mediaserver";
     group = "mediaserver";
-    package = pkgs.unstable.jackett;
   };
 
   services.deluge = {
@@ -66,7 +65,6 @@
   services.seerr = {
     enable = true;
     port = 8097;
-    package = pkgs.unstable.seerr;
   };
 
   # ----------------- Nginx reverse proxy -----------------

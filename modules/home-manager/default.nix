@@ -89,7 +89,7 @@ in
             treefmt
             typst
             typstyle
-            unstable.uv
+            uv
             vlc
             zoom-us
             # Pin zotero because broken: https://github.com/NixOS/nixpkgs/pull/569006

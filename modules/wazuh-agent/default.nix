@@ -42,8 +42,8 @@ in
   systemd.sockets.systemd-journald-audit.enable = false;
 
   systemd.services.wazuh-agentd = {
-    after = [ "tailscale-online.service" ];
-    wants = [ "tailscale-online.service" ];
+    after = [ "tailscale-wait-online.service" ];
+    wants = [ "tailscale-wait-online.service" ];
   };
 
   age.secrets."wazuh-authd.pass".file = ../../secrets/wazuh-authd.pass.age;

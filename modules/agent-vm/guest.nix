@@ -251,7 +251,7 @@ in
     semgrep
     tmux
     nixos-container
-    unstable.uv
+    uv
   ]);
 
   # Claude Code keeps its own state and its credentials in ~/.claude. The home

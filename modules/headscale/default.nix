@@ -12,8 +12,6 @@
 
   services.headscale = {
     enable = true;
-    # 0.29.3 or later: the nodeAttrs below need it.
-    package = pkgs.unstable.headscale;
     port = 9090;
 
     settings = {
@@ -33,17 +31,6 @@
             }
           ];
           autoApprovers.exitNode = [ "garmr@" ];
-          # iOS and macOS clients 1.102+ only list exit nodes that have this
-          # attribute: https://github.com/juanfont/headscale/issues/3415
-          nodeAttrs = [
-            {
-              target = [ "*" ];
-              attr = [
-                "suggest-exit-node"
-                "suggest-exit-node-ui"
-              ];
-            }
-          ];
         }
       );
 
@@ -172,7 +159,7 @@
       }
       # Plain TLS without PROXY protocol. Headscale must remain directly
       # reachable from strix over the LAN because strix's nginx (which runs the
-      # SNI proxy) depends on tailscale-online, and Tailscale needs headscale to
+      # SNI proxy) depends on tailscale-wait-online, and Tailscale needs headscale to
       # be up first — creating a deadlock if all paths go through the SNI proxy.
       # The firewall on garmr restricts port 443 to strix's IPv6 only.
       {

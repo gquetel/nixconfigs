@@ -49,10 +49,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.5.0",
-      "revision": "fbba22a868342b065179e68ed2f79a10588dce49",
-      "url": "https://api.github.com/repos/zhaofengli/colmena/tarball/refs/tags/v0.5.0",
-      "hash": "sha256-YkaWZQV/OO4ZEmin+RHZ/6qFfBah/qSSXduTQMZTNR0="
+      "version": "v0.6.0",
+      "revision": "fe64ee876e6c76d27222f8431ce682c7b66c540c",
+      "url": "https://api.github.com/repos/zhaofengli/colmena/tarball/refs/tags/v0.6.0",
+      "hash": "sha256-KT429hW5y2MFOGTh6+TmPDo1fDxviv6v0KyKI9KWT4g="
     },
     "dedala": {
       "type": "Git",
@@ -94,10 +94,10 @@
       "version_upper_bound": "2000.0.0",
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.0.0",
-      "revision": "c53eb4ed1981d8343aa7f64dbdf2444b3628a7a1",
-      "url": "https://api.github.com/repos/NousResearch/hermes-agent/tarball/refs/tags/v1.0.0",
-      "hash": "sha256-DAvIGKmC5QLYesRq8jNy/gkuBkl+O+XkZoCOc0BXlRo="
+      "version": "v1.0.4",
+      "revision": "1afa1d5329a971289fd52f00210d4b4b98e85da6",
+      "url": "https://api.github.com/repos/NousResearch/hermes-agent/tarball/refs/tags/v1.0.4",
+      "hash": "sha256-+nMQaz8QX5fsDquer7iZLQ53M09ZlkL/3ZqfyAbo1fY="
     },
     "home-manager": {
       "type": "Git",
@@ -108,9 +108,9 @@
       },
       "branch": "release-26.11",
       "submodules": false,
-      "revision": "5c6bfac978daf0f4a5654229381c03e61343229e",
-      "url": "https://github.com/nix-community/home-manager/archive/5c6bfac978daf0f4a5654229381c03e61343229e.tar.gz",
-      "hash": "sha256-+nReW9+RcOIYXKHUa+m5IqMbUGK+EZjpd1BUzhmW5b4="
+      "revision": "3be7d9ff828ecc71ea5f1228ccaa235e59c510a0",
+      "url": "https://github.com/nix-community/home-manager/archive/3be7d9ff828ecc71ea5f1228ccaa235e59c510a0.tar.gz",
+      "hash": "sha256-zybrwawu3muLEEEariE7Jb8cQQV/UyjmL5q3OzTJVmU="
     },
     "llm-agents": {
       "type": "Git",
@@ -121,9 +121,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd",
-      "url": "https://github.com/numtide/llm-agents.nix/archive/e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd.tar.gz",
-      "hash": "sha256-ztHGYLB6srW8YYeEIFwNIkO5GxJb9gZnSoTh1c2t6d4="
+      "revision": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
+      "url": "https://github.com/numtide/llm-agents.nix/archive/92ed3c3ffc6ce4331415c5167b7f84068b9a4d46.tar.gz",
+      "hash": "sha256-dmCAOMO3WN0O1I0+2/avADdnbEGOLUbAqL8GPfSUIRY="
     },
     "microvm.nix": {
       "type": "Git",
@@ -134,9 +134,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "430a46d03ef15f1b8b715fafa85f21847960b783",
-      "url": "https://github.com/astro/microvm.nix/archive/430a46d03ef15f1b8b715fafa85f21847960b783.tar.gz",
-      "hash": "sha256-mruPu1cqOVBxPiRwrh6r1tnX1OAzMggy+rDk6YuqhK8="
+      "revision": "b3d2faec8b67921d5ddbd424c52bef040f5d17d7",
+      "url": "https://github.com/astro/microvm.nix/archive/b3d2faec8b67921d5ddbd424c52bef040f5d17d7.tar.gz",
+      "hash": "sha256-fFQUHk4pH4UgU3KfdW5+FxER3kft7UjLhJDoO3Me0RA="
     },
     "nix-topology": {
       "type": "Git",
@@ -162,16 +162,16 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "1.13.0",
-      "revision": "bad98b0685cf47eaeadcaf6787da8b51cf025693",
-      "url": "https://api.github.com/repos/nix-community/nixos-anywhere/tarball/1.13.0",
-      "hash": "sha256-61zO8zsFE8C104hCTv04z6a4H8U03OEMrRAXtGsszkE="
+      "version": "1.14.0",
+      "revision": "58bdb570377fd6e8b6c59132daa649617d19833e",
+      "url": "https://api.github.com/repos/nix-community/nixos-anywhere/tarball/refs/tags/1.14.0",
+      "hash": "sha256-OFtS8OfR9dIQGsXi9+aIKz7QOECQYTSKyGxFBQUuw20="
     },
     "nixpkgs": {
       "type": "Channel",
       "name": "nixos-26.11",
-      "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.937.dd3cfcafd316/nixexprs.tar.xz",
-      "hash": "sha256-kTFKIqEYYC5XSV9vsMic8DpG/0cu+c0KPrglSt/AA0E="
+      "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.2553.58ac2f0e900f/nixexprs.tar.xz",
+      "hash": "sha256-5iNoC53gzONtiKbsxHUvdIbzsE0UNRlivtGxvkfwNRM="
     },
     "nixpkgs-zotero": {
       "type": "Git",
@@ -196,9 +196,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
-      "url": "https://github.com/DietrichGebert/ponytail/archive/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10.tar.gz",
-      "hash": "sha256-5m6JW3U6EMYUg4YVLh7nRRTWGY3shrFQ0wK0bediVFc="
+      "revision": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "url": "https://github.com/DietrichGebert/ponytail/archive/c01848810e995f356b91dfcf5d1d24fa8c5dda67.tar.gz",
+      "hash": "sha256-HEOaEVuNmyjMYNSpZwHJxjfgYRbBqvaqqzYOs4zl7g8="
     },
     "unstable": {
       "type": "Git",
@@ -209,9 +209,9 @@
       },
       "branch": "nixos-unstable",
       "submodules": false,
-      "revision": "e713fda5ec9fad59317d86214b1ee646a11896ea",
-      "url": "https://github.com/nixos/nixpkgs/archive/e713fda5ec9fad59317d86214b1ee646a11896ea.tar.gz",
-      "hash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg="
+      "revision": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
+      "url": "https://github.com/nixos/nixpkgs/archive/39b5f66b5e5b20ccd09f8bb68dfb44126068fe94.tar.gz",
+      "hash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A="
     }
   },
   "version": 7
