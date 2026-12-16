@@ -98,8 +98,9 @@ in
           ++ [
             (pkgs.callPackage "${(import ../../npins).agenix}/pkgs/agenix.nix" { })
             llmAgents."claude-code"
+            # Required to have claude code voice mode
+            sox
             llmAgents.codex
-            # Runs the Hindsight memory hooks of Claude Code and Codex.
             nodejs
           ];
         programs.kitty = {
