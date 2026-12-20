@@ -48,8 +48,10 @@ stdenv.mkDerivation {
 
   installPhase = ''
     runHook preInstall
-    install -Dm444 ${modDir}/snd-hda-scodec-cs35l41.ko \
-      $out/lib/modules/${kernel.modDirVersion}/updates/snd-hda-scodec-cs35l41.ko
+    make ${lib.escapeShellArgs kernelModuleMakeFlags} \
+      -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build \
+      M=$PWD/${modDir} INSTALL_MOD_PATH=$out INSTALL_MOD_DIR=updates \
+      modules_install
     runHook postInstall
   '';
 
