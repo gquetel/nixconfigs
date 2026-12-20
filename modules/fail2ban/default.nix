@@ -10,8 +10,13 @@
       enable = true;
       multipliers = "1 2 4 8 16 32 64";
     };
-    # Never ban headscale/tailscale peers (CGNAT range).
-    ignoreIP = [ "100.64.0.0/10" ];
+    ignoreIP = [
+      #  headscale/tailscale peers
+      "100.64.0.0/10"
+      # inference.luj.fr
+      "77.42.114.11"
+      "2a01:4f9:3090:2b8c:eb2:aaaa:0:45"
+    ];
 
     # Ban bots that scan for non-existent paths.
     jails.nginx-404-scan = {
