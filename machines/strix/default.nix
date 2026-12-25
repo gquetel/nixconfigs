@@ -25,7 +25,6 @@ in
     ../../modules/servers
     ../../modules/plausible
     ../../modules/mlflow
-    ../../modules/uptime-kuma
     ../../modules/wazuh-agent
 
     "${(import ../../npins).agenix}/modules/age.nix"
@@ -298,7 +297,6 @@ in
   # ---------------- Modules ----------------
   plausible.enable = true;
   mlflow.enable = true;
-  uptime-kuma.enable = true;
   backup.enable = true;
   # Public mTLS ingest so the off-tailnet compute cluster can push runs.
   # Reaches this host via the SNI proxy's default branch; mTLS terminates at
@@ -319,7 +317,6 @@ in
     outline = "outline";
     prometheus_node_exporter = "prometheus-node-exporter";
     mlflow = "mlflow";
-    uptime-kuma = "uptime-kuma";
   };
 
   # This option defines the first version of NixOS you have installed on this particular machine,
