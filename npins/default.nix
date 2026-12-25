@@ -74,7 +74,7 @@ let
                 name = "source";
                 inherit url sha256;
               };
-              # For some fucking reason, fetchGit has a different signature than the other builtin fetchers …
+            # For some fucking reason, fetchGit has a different signature than the other builtin fetchers …
             fetchGit = args: (builtins.fetchGit args).outPath;
           }
         else
