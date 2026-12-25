@@ -70,6 +70,16 @@
             value = nodes.vapula.config.machine.meta.ipTailscale;
           }
           {
+            name = "prowlarr.mesh.gq";
+            type = "A";
+            value = nodes.vapula.config.machine.meta.ipTailscale;
+          }
+          {
+            name = "readmeabook.mesh.gq";
+            type = "A";
+            value = nodes.vapula.config.machine.meta.ipTailscale;
+          }
+          {
             name = "ca.mesh.gq";
             type = "A";
             value = nodes.garmr.config.machine.meta.ipTailscale;

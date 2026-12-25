@@ -119,6 +119,7 @@ in
       map $ssl_preread_server_name $targetBackend {
          movies.gquetel.fr   [2a01:cb00:253:ed00::7]:444;
          dmd.gquetel.fr   [2a01:cb00:253:ed00::7]:444;
+         audio.gquetel.fr   [2a01:cb00:253:ed00::7]:444;
          mesh.gquetel.fr   [2a01:cb00:253:ed00::5]:444;
          
          default [::1]:444;
@@ -143,6 +144,17 @@ in
   # Route only ACME HTTP-01 challenge requests to vapula; everything else on
   # port 80 for these hostnames is rejected to limit backend HTTP exposure.
   services.nginx.virtualHosts."dmd.gquetel.fr" = {
+    listen = [
+      {
+        addr = "0.0.0.0";
+        port = 80;
+      }
+    ];
+    locations."/.well-known/acme-challenge/".proxyPass = "http://[2a01:cb00:253:ed00::7]";
+    locations."/".return = "404";
+  };
+
+  services.nginx.virtualHosts."audio.gquetel.fr" = {
     listen = [
       {
         addr = "0.0.0.0";
