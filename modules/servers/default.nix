@@ -59,6 +59,14 @@ in
           Destination = "0.0.0.0/0";
         }
       ];
+      # We only take the IPv6 gateway from the Livebox. We use our static
+      # address and DNS servers above, not the ones the Livebox also gives:
+      # sometimes it gives an address that cannot reach the internet.
+      networkConfig.IPv6AcceptRA = true;
+      ipv6AcceptRAConfig = {
+        UseAutonomousPrefix = false;
+        UseDNS = false;
+      };
       # make routing on this interface a dependency for network-online.target
       linkConfig.RequiredForOnline = "routable";
     };

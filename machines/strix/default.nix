@@ -76,19 +76,6 @@ in
     "192.168.1.33/24"
     "2a01:cb00:253:ed00::0003/64"
   ];
-  # Theses makes sure that when redirecting traffic, we use this IP and
-  # not the privacy preserving ones.
-  systemd.network.networks."10-wired".routes = [
-    {
-      Destination = "2a01:cb00:253:ed00::5/128";
-      PreferredSource = "2a01:cb00:253:ed00::3";
-    }
-    {
-      Destination = "2a01:cb00:253:ed00::7/128";
-      PreferredSource = "2a01:cb00:253:ed00::3";
-    }
-  ];
-
   # Colmena deployment info
   deployment.targetHost = "strix";
 

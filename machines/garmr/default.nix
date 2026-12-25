@@ -50,7 +50,6 @@
     "192.168.1.28/24"
     "2a01:cb00:253:ed00::0005/64"
   ];
-  systemd.network.networks."10-wired".networkConfig.IPv6AcceptRA = true;
 
   networking = {
     hostName = "garmr";
