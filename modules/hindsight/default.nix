@@ -7,14 +7,10 @@
 # Self-hosted Hindsight (https://hindsight.vectorize.io): shared agent memory
 # for Hermes, Claude Code and Codex.
 #
-# Runs rootless, like the Plane module: a dedicated `hindsight` system user
-# owns the API and its pgvector Postgres through home-manager's
-# `services.podman`. The API is published on loopback and the host nginx
-# exposes it to the tailnet only. API clients send `Authorization: Bearer <key>`.
-#
-# The Control Plane (web UI) holds the API key and has no login of its own, so
-# it is not published. Only an oauth2-proxy (Dex login) on the same podman
-# network can reach it, and only that proxy is published on loopback.
+# Runs rootless: a dedicated `hindsight` system user owns the API and its pgvector
+#  Postgres through home-manager's `services.podman`. The API is published on loopback
+# and the host nginx exposes it to the tailnet only. The Web UI allows to vizualize memory and delegates login to dex. 
+
 let
   cfg = config.hindsight;
 
@@ -25,7 +21,6 @@ let
   # Images pinned by digest. Re-resolve with
   # `skopeo inspect --format '{{.Digest}}' docker://<ref>` when bumping.
   images = {
-    # The full image: local embedding and reranker models are baked in.
     api = "ghcr.io/vectorize-io/hindsight-api:1.1.0@sha256:cdfeb26e92ad33d54a8a7e4cfe6e67b55d619f25ea5f5bba0a3281d701a82b36";
     ui = "ghcr.io/vectorize-io/hindsight-control-plane:1.1.0@sha256:373f86848649a8dadc9b2d9ecf1d18b4c446162ca7b556fc4152e92ef433e983";
     db = "docker.io/pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21";
@@ -34,70 +29,47 @@ let
 
   envFile = config.age.secrets."hindsight.env".path;
 
-  # Codex OAuth credentials of the "luna" backend: $CODEX_HOME/auth.json in
-  # the Codex CLI format. Hindsight refreshes the tokens and writes them back.
-  codexHome = "${home}/codex";
-
   # First subordinate UID and GID of the hindsight user.
   subIdStart = 231072;
-  # Host UID of the user of the API image (UID 1000). Rootless podman maps
-  # container UID n to subIdStart + n - 1, so this host UID can read codexHome.
-  apiHostId = toString (subIdStart + 1000 - 1);
 
-  # LLM settings of each backend. `secret` is the agenix env file with the API
-  # key of that backend, or null if it needs no key.
-  backends = {
-    inference = {
-      secret = "hindsight-inference.env";
-      environment = {
-        HINDSIGHT_API_LLM_PROVIDER = "openai";
-        HINDSIGHT_API_LLM_BASE_URL = "https://inference.luj.fr/v1";
-        HINDSIGHT_API_LLM_MODEL = "deepseek-v4.1-flash";
-        # The endpoint queues parallel requests: more of them only make each
-        # one wait past the timeout, and each timeout causes a retry.
-        HINDSIGHT_API_LLM_MAX_CONCURRENT = "2";
-        HINDSIGHT_API_LLM_TIMEOUT = "300";
-        # Output is slow, so a reflect needs more than the 300s default. Keep
-        # it below the nginx proxy_read_timeout of the API vhost.
-        HINDSIGHT_API_REFLECT_WALL_TIMEOUT = "540";
-      };
-    };
-    # Billed to the ChatGPT plan of the Codex login in codexHome.
-    luna = {
-      secret = null;
-      volumes = [ "${codexHome}:/codex" ];
-      environment = {
-        HINDSIGHT_API_LLM_PROVIDER = "openai-codex";
-        HINDSIGHT_API_LLM_BASE_URL = "https://chatgpt.com/backend-api";
-        HINDSIGHT_API_LLM_CODEX_HOME = "/codex";
-        HINDSIGHT_API_LLM_MODEL = "gpt-6-luna";
-        HINDSIGHT_API_LLM_REASONING_EFFORT = cfg.llm.reasoningEffort;
-        HINDSIGHT_API_LLM_MAX_CONCURRENT = "4";
-        HINDSIGHT_API_LLM_TIMEOUT = "120";
-      };
-    };
+  # LLM, embedding and reranker models info.
+  inference = {
+    HINDSIGHT_API_LLM_PROVIDER = "openai";
+    HINDSIGHT_API_LLM_BASE_URL = "https://inference.luj.fr/v1";
+    HINDSIGHT_API_LLM_MODEL = "deepseek-v4.1-flash";
+    # The endpoint queues parallel requests: more of them only make each one
+    # wait past the timeout, and each timeout causes a retry.
+    HINDSIGHT_API_LLM_MAX_CONCURRENT = "2";
+    HINDSIGHT_API_LLM_TIMEOUT = "300";
+    # Needs to be kept below the nginx proxy_read_timeout of the API vhost.
+    HINDSIGHT_API_REFLECT_WALL_TIMEOUT = "540";
+
+    HINDSIGHT_API_EMBEDDINGS_PROVIDER = "openai";
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL = "https://inference.luj.fr/v1";
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL = "qwen3-embedding-4b";
+
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS = "1024";
+    HINDSIGHT_API_EMBEDDINGS_RETRY_BUDGET = "5";
+
+    HINDSIGHT_API_RERANKER_PROVIDER = "litellm";
+    HINDSIGHT_API_RERANKER_LITELLM_API_BASE = "https://inference.luj.fr/v1";
+    HINDSIGHT_API_RERANKER_LITELLM_MODEL = "qwen3-reranker-4b";
+    HINDSIGHT_API_RERANKER_LITELLM_TIMEOUT = "10";
+    HINDSIGHT_API_RERANKER_RETRY_BUDGET = "5";
+    HINDSIGHT_API_RERANKER_1_PROVIDER = "rrf";
+    HINDSIGHT_API_RERANKER_MAX_CANDIDATES = "50";
   };
-  backend = backends.${cfg.llm.backend};
 
-  # The API key only, so that the UI does not get the database and LLM
-  # credentials.
-  uiEnvFile = config.age.secrets."hindsight-cp.env".path;
-  # The Dex client secret and the cookie secret of the proxy.
-  proxyEnvFile = config.age.secrets."hindsight-oauth2-proxy.env".path;
+  uiEnvFile = config.age.secrets."hindsight-ui.env".path;
 
   allowedEmails = pkgs.writeText "hindsight-allowed-emails" (lib.concatLines cfg.ui.allowedEmails);
 
   network = [ "${netName}.network" ];
   hardening = [ "--security-opt=no-new-privileges" ];
 
-  # Host CA bundle, which includes the step-ca root, so that containers can
-  # reach mesh.gq endpoints: the LLM for the API, Dex for the proxy.
   caBundle = "/etc/ssl/certs/ca-certificates.crt";
 
-  # glibc address-selection table that prefers IPv6. The container only has a
-  # ULA IPv6 address, so the default table tries IPv4 first; an endpoint whose
-  # IPv4 does not answer then costs ~130s per connection. Same as the glibc
-  # default, except that fc00::/7 shares the label of ::/0.
+  # We make IpV6 be used first because we don't have IPV4. 
   gaiConf = pkgs.writeText "gai.conf" ''
     label ::1/128 0
     label ::/0 1
@@ -127,25 +99,17 @@ let
       image = images.api;
       environment = {
         HINDSIGHT_API_VECTOR_EXTENSION = "pgvector";
-        HINDSIGHT_API_EMBEDDINGS_PROVIDER = "local";
-        HINDSIGHT_API_RERANKER_PROVIDER = "local";
         HINDSIGHT_API_TENANT_EXTENSION = "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension";
         HINDSIGHT_API_WORKER_ID = "vapula";
         SSL_CERT_FILE = caBundle;
         REQUESTS_CA_BUNDLE = caBundle;
       }
-      # The LLM settings of the selected backend. Its API key comes from its
-      # env file.
-      // backend.environment;
-      environmentFile = [
-        envFile
-      ]
-      ++ lib.optional (backend.secret != null) config.age.secrets.${backend.secret}.path;
+      // inference;
+      environmentFile = [ envFile ];
       volumes = [
         "${caBundle}:${caBundle}:ro"
         "${gaiConf}:/etc/gai.conf:ro"
-      ]
-      ++ backend.volumes or [ ];
+      ];
       ports = [ "127.0.0.1:${toString cfg.port}:8888" ];
       inherit network;
       extraPodmanArgs = hardening;
@@ -182,7 +146,7 @@ let
         OAUTH2_PROXY_SKIP_PROVIDER_BUTTON = "true";
         SSL_CERT_FILE = caBundle;
       };
-      environmentFile = [ proxyEnvFile ];
+      environmentFile = [ uiEnvFile ];
       volumes = [
         "${caBundle}:${caBundle}:ro"
         "${allowedEmails}:/etc/oauth2-proxy/emails:ro"
@@ -213,27 +177,6 @@ in
       description = "Loopback port the API container is published on.";
     };
 
-    llm.backend = mkOption {
-      type = types.enum [
-        "inference"
-        "luna"
-      ];
-      default = "inference";
-      description = "LLM backend of the API: the vLLM endpoint inference.luj.fr or gpt-6-luna through the Codex login in /var/lib/hindsight/codex.";
-    };
-
-    llm.reasoningEffort = mkOption {
-      type = types.enum [
-        "low"
-        "medium"
-        "high"
-        "xhigh"
-        "max"
-      ];
-      default = "medium";
-      description = "Reasoning effort sent to gpt-6-luna.";
-    };
-
     ui.host = mkOption {
       type = types.str;
       default = "hindsight-ui.mesh.gq";
@@ -253,96 +196,72 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      {
-        virtualisation.podman.enable = true;
-        users.groups.${user} = { };
-        users.users.${user} = {
-          isSystemUser = true;
-          group = user;
-          inherit home;
-          createHome = true;
-          linger = true;
-          subUidRanges = [
-            {
-              startUid = subIdStart;
-              count = 65536;
-            }
-          ];
-          subGidRanges = [
-            {
-              startGid = subIdStart;
-              count = 65536;
-            }
-          ];
-        };
+  config = lib.mkIf cfg.enable {
+    virtualisation.podman.enable = true;
+    users.groups.${user} = { };
+    users.users.${user} = {
+      isSystemUser = true;
+      group = user;
+      inherit home;
+      createHome = true;
+      linger = true;
+      subUidRanges = [
+        {
+          startUid = subIdStart;
+          count = 65536;
+        }
+      ];
+      subGidRanges = [
+        {
+          startGid = subIdStart;
+          count = 65536;
+        }
+      ];
+    };
 
-        home-manager.useGlobalPkgs = true;
-        home-manager.useUserPackages = true;
-        home-manager.users.${user} = {
-          home.stateVersion = "25.05";
-          services.podman = {
-            enable = true;
-            # IPv6 egress: the LLM endpoint may answer on IPv6 only.
-            networks.${netName}.extraConfig = {
-              Network.IPv6 = true;
-              # At boot, waiting for the user namespace can take more than the
-              # default 15s. If the network unit fails, no container starts.
-              Service.TimeoutStartSec = 120;
-            };
-            inherit containers;
-          };
+    home-manager.useGlobalPkgs = true;
+    home-manager.useUserPackages = true;
+    home-manager.users.${user} = {
+      home.stateVersion = "25.05";
+      services.podman = {
+        enable = true;
+        # IPv6 egress: the LLM endpoint may answer on IPv6 only.
+        networks.${netName}.extraConfig = {
+          Network.IPv6 = true;
+          # At boot, waiting for the user namespace can take more than the
+          # default 15s. If the network unit fails, no container starts.
+          Service.TimeoutStartSec = 120;
         };
+        inherit containers;
+      };
+    };
 
-        tailnet.vhosts.${cfg.host} = {
-          recommendedProxySettings = true;
-          proxyPass = "http://127.0.0.1:${toString cfg.port}";
-          extraConfig = ''
-            # Session transcripts are sent whole on retain.
-            client_max_body_size 50m;
-            # Reflect calls wait on the LLM.
-            proxy_read_timeout 10m;
-          '';
-        };
+    tailnet.vhosts.${cfg.host} = {
+      recommendedProxySettings = true;
+      proxyPass = "http://127.0.0.1:${toString cfg.port}";
+      extraConfig = ''
+        # Session transcripts are sent whole on retain.
+        client_max_body_size 50m;
+        # Reflect calls wait on the LLM.
+        proxy_read_timeout 10m;
+      '';
+    };
 
-        tailnet.vhosts.${cfg.ui.host} = {
-          recommendedProxySettings = true;
-          proxyPass = "http://127.0.0.1:${toString cfg.ui.port}";
-        };
+    tailnet.vhosts.${cfg.ui.host} = {
+      recommendedProxySettings = true;
+      proxyPass = "http://127.0.0.1:${toString cfg.ui.port}";
+    };
 
-        age.secrets."hindsight.env" = {
-          file = ../../secrets/hindsight.env.age;
-          owner = user;
-          group = user;
-        };
+    age.secrets."hindsight.env" = {
+      file = ../../secrets/hindsight.env.age;
+      owner = user;
+      group = user;
+    };
 
-        # Holds the Codex auth.json of the "luna" backend. Hindsight writes the
-        # refreshed tokens to it.
-        systemd.tmpfiles.rules = [ "d ${codexHome} 0700 ${apiHostId} ${apiHostId} -" ];
-
-        age.secrets."hindsight-cp.env" = {
-          file = ../../secrets/hindsight-cp.env.age;
-          owner = user;
-          group = user;
-        };
-
-        age.secrets."hindsight-oauth2-proxy.env" = {
-          file = ../../secrets/hindsight-oauth2-proxy.env.age;
-          owner = user;
-          group = user;
-        };
-      }
-
-      # Only the secret of the selected backend is declared, so the other file
-      # does not have to exist.
-      (lib.mkIf (backend.secret != null) {
-        age.secrets.${backend.secret} = {
-          file = ../../secrets/${backend.secret}.age;
-          owner = user;
-          group = user;
-        };
-      })
-    ]
-  );
+    age.secrets."hindsight-ui.env" = {
+      file = ../../secrets/hindsight-ui.env.age;
+      owner = user;
+      group = user;
+    };
+  };
 }

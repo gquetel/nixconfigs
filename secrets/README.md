@@ -44,11 +44,9 @@ use it and the admin user keys. Below, we list what each file contains.
 | `hermes-plane-token.age`         | Plane API token and other env variables the agent VM needs to reach Plane.        |
 | `hermes-dashboard.env.age`       | Hermes keys first entered in its dashboard: Anthropic, Telegram, GitHub, Zotero.  |
 | `agent-secrets.env.age`          | Env variables of the agent VM, such as `CLAUDE_CODE_OAUTH_TOKEN`.                 |
-| `hindsight.env.age`              | `POSTGRES_PASSWORD`, `HINDSIGHT_API_DATABASE_URL` `HINDSIGHT_API_TENANT_API_KEY`. |
-| `hindsight-inference.env.age`    | `HINDSIGHT_API_LLM_API_KEY` of the `inference` LLM backend.                       |
-| `hindsight-cp.env.age`           | `HINDSIGHT_CP_DATAPLANE_API_KEY`, equal to `HINDSIGHT_API_TENANT_API_KEY`.        |
+| `hindsight.env.age` | `POSTGRES_PASSWORD`, `HINDSIGHT_API_DATABASE_URL`, `HINDSIGHT_API_TENANT_API_KEY`; the inference.luj.fr key as `HINDSIGHT_API_LLM_API_KEY` and `HINDSIGHT_API_RERANKER_LITELLM_API_KEY`. |
+| `hindsight-ui.env.age` | `HINDSIGHT_CP_DATAPLANE_API_KEY` (equal to `HINDSIGHT_API_TENANT_API_KEY`), `OAUTH2_PROXY_CLIENT_SECRET`, `OAUTH2_PROXY_COOKIE_SECRET`. |
 | `dex-hindsight-secret.age`       | Dex client secret of the Hindsight Control Plane oauth2-proxy.                    |
-| `hindsight-oauth2-proxy.env.age` | `OAUTH2_PROXY_CLIENT_SECRET`, `OAUTH2_PROXY_COOKIE_SECRET`.                       |
 
 ## fafnir
 

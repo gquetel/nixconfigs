@@ -78,10 +78,8 @@ in
   "hermes-dashboard.env.age".publicKeys = [ system-vapula ] ++ users;
   "agent-secrets.env.age".publicKeys = [ system-vapula ] ++ users;
   "hindsight.env.age".publicKeys = [ system-vapula ] ++ users;
-  "hindsight-inference.env.age".publicKeys = [ system-vapula ] ++ users;
-  "hindsight-cp.env.age".publicKeys = [ system-vapula ] ++ users;
+  "hindsight-ui.env.age".publicKeys = [ system-vapula ] ++ users;
   "dex-hindsight-secret.age".publicKeys = [ system-strix ] ++ users;
-  "hindsight-oauth2-proxy.env.age".publicKeys = [ system-vapula ] ++ users;
 
   # Secrets for fafnir machine
   "garage.env.age".publicKeys = [ system-fafnir ] ++ users;
