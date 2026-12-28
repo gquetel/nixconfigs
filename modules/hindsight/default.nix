@@ -21,8 +21,8 @@ let
   # Images pinned by digest. Re-resolve with
   # `skopeo inspect --format '{{.Digest}}' docker://<ref>` when bumping.
   images = {
-    api = "ghcr.io/vectorize-io/hindsight-api:1.1.0@sha256:cdfeb26e92ad33d54a8a7e4cfe6e67b55d619f25ea5f5bba0a3281d701a82b36";
-    ui = "ghcr.io/vectorize-io/hindsight-control-plane:1.1.0@sha256:373f86848649a8dadc9b2d9ecf1d18b4c446162ca7b556fc4152e92ef433e983";
+    api = "ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc";
+    ui = "ghcr.io/vectorize-io/hindsight-control-plane:1.4.1@sha256:2916acd0ef1c4a66c5f90e7ea76427a004970a68c74f5f6cf1806b36141f3d06";
     db = "docker.io/pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21";
     oauth2Proxy = "quay.io/oauth2-proxy/oauth2-proxy:v7.15.5@sha256:8498b0d0ef0a7b29686414000a08aee467f02d0299c9ed1e006a8f33fc017916";
   };
