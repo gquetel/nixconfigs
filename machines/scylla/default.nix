@@ -192,7 +192,15 @@
     headsetcontrol
 
   ];
-  programs.gpu-screen-recorder.enable = true; # For promptless recording on both CLI and GUI
+  programs.gpu-screen-recorder.enable = true; 
+  
+  # Below, options needed to use the fingerprint reader of scylla computer. 
+  services.fprintd.enable = true;
+  programs._1password.enable = true;
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = [ "gquetel" ];
+  };
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions
