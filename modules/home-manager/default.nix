@@ -10,8 +10,7 @@ with lib;
 
 let
   cfg = config.hm;
-  # GNOME Shell extension and Claude Code hook: one top bar light per Claude Code session.
-  claudeLights = pkgs.callPackage "${(import ../../npins).claude-lights}" { };
+  claudeLights = pkgs.callPackage ../../packages/claude-lights { };
 in
 {
   options.hm = {
@@ -26,6 +25,9 @@ in
     # which Hindsight edits at run time.
     environment.etc."claude-code/managed-settings.json".source =
       "${claudeLights}/share/claude-lights/hooks.json";
+
+    # The system build fails if GNOME Shell does not load the extension.
+    system.checks = [ (pkgs.testers.runNixOSTest ../../tests/claude-lights.nix) ];
 
     home-manager.users.gquetel =
       { pkgs, ... }:

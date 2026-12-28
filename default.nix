@@ -79,5 +79,6 @@ rec {
 
   tests = {
     wazuh-agent = pkgs.testers.runNixOSTest ./tests/wazuh-agent.nix;
+    claude-lights = pkgs.testers.runNixOSTest ./tests/claude-lights.nix;
   };
 }
