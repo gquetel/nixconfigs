@@ -15,6 +15,7 @@
     ../../modules/grafana
     ../../modules/plane
     ../../modules/prometheus
+    ../../modules/victorialogs
     ../../modules/wazuh-agent
     ../../modules/wazuh-manager
     ../../modules/aisoc
@@ -100,6 +101,7 @@
   grafana.enable = true;
   plane.enable = true;
   prometheus.enable = true;
+  victorialogs.enable = true;
   wazuh-manager = {
     enable = true;
     admins = [ "gquetel@mail.foo.gq" ];

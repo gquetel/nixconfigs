@@ -1,10 +1,16 @@
 {
   config,
   lib,
+  nodes,
+  pkgs,
   ...
 }:
 let
   adminKeys = builtins.attrValues (import ../../keys.nix);
+
+  # garmr keeps the logs of the fleet.
+  logStore = nodes.garmr.config;
+  logUrl = "http://${logStore.machine.meta.ipTailscale}:${toString logStore.victorialogs.port}";
 in
 {
   imports = [
@@ -110,6 +116,35 @@ in
         addr = config.machine.meta.ipTailscale;
       };
       nginx.enable = true;
+    };
+
+    # ---------------- Logs ----------------
+    # We send the journal to VictoriaLogs, where we can search the logs of all
+    # servers together.
+    services.journald.upload = lib.mkIf logStore.victorialogs.enable {
+      enable = true;
+      settings.Upload.URL = "${logUrl}/insert/journald";
+    };
+    # When the log host is down, the upload stops with an error, and colmena
+    # then says that the deploy failed. So we wait for the log host before we
+    # start the upload. While we wait, we tell systemd that we are alive,
+    # because the unit has a 3 min watchdog.
+    systemd.services.systemd-journal-upload = lib.mkIf logStore.victorialogs.enable {
+      after = [ "tailscale-wait-online.service" ];
+      wants = [ "tailscale-wait-online.service" ];
+      serviceConfig = {
+        NotifyAccess = "all";
+        ExecStart = [
+          ""
+          (pkgs.writeShellScript "journal-upload-when-ready" ''
+            until ${pkgs.curl}/bin/curl -sf -m 5 -o /dev/null "${logUrl}/health"; do
+              ${config.systemd.package}/bin/systemd-notify WATCHDOG=1
+              sleep 30
+            done
+            exec ${config.systemd.package}/lib/systemd/systemd-journal-upload --save-state
+          '')
+        ];
+      };
     };
 
     # ---------------- motd ----------------
