@@ -47,6 +47,8 @@ use it and the admin user keys. Below, we list what each file contains.
 | `hindsight.env.age` | `POSTGRES_PASSWORD`, `HINDSIGHT_API_DATABASE_URL`, `HINDSIGHT_API_TENANT_API_KEY`; the inference.luj.fr key as `HINDSIGHT_API_LLM_API_KEY`, `HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_API_KEY` and `HINDSIGHT_API_RERANKER_LITELLM_API_KEY`; the Mistral key as `HINDSIGHT_API_REFLECT_LLM_API_KEY`. |
 | `hindsight-ui.env.age` | `HINDSIGHT_CP_DATAPLANE_API_KEY` (equal to `HINDSIGHT_API_TENANT_API_KEY`), `OAUTH2_PROXY_CLIENT_SECRET`, `OAUTH2_PROXY_COOKIE_SECRET`. |
 | `dex-hindsight-secret.age`       | Dex client secret of the Hindsight Control Plane oauth2-proxy.                    |
+| `restic-vapula.pwd.age`          | Restic password of the repository `restic-vapula`.                                |
+| `restic-vapula.env.age`          | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` of the Garage key `restic-vapula`.   |
 
 ## fafnir
 

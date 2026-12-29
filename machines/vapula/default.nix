@@ -31,6 +31,7 @@ in
     ../../modules/hermes
     ../../modules/agent-vm
     ../../modules/hindsight
+    ../../modules/immich
     ../../modules/wazuh-agent
 
     "${(import ../../npins).agenix}/modules/age.nix"
@@ -173,6 +174,8 @@ in
   hermes.plane.enable = true;
   hermes.dedala.enable = true;
   hindsight.enable = true;
+  immich.enable = true;
+  backup.enable = true;
 
   # VM for the agents. Its credentials arrive as two env files: the Plane
   # token still rides on the hermes secret, the agent's own keys have theirs.
@@ -188,6 +191,7 @@ in
     service_status = {
       tailscale = "tailscaled";
       jellyfin = "jellyfin";
+      immich = "immich-server";
       seerr = "seerr";
       deluged = "deluged";
       sonarr = "sonarr";

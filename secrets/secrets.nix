@@ -79,6 +79,12 @@ in
   "agent-secrets.env.age".publicKeys = [ system-vapula ] ++ users;
   "hindsight.env.age".publicKeys = [ system-vapula ] ++ users;
   "hindsight-ui.env.age".publicKeys = [ system-vapula ] ++ users;
+  "restic-vapula.pwd.age".publicKeys = [
+    system-vapula
+    system-garmr
+  ]
+  ++ users;
+  "restic-vapula.env.age".publicKeys = [ system-vapula ] ++ users;
   "dex-hindsight-secret.age".publicKeys = [ system-strix ] ++ users;
 
   # Secrets for fafnir machine

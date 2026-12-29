@@ -90,7 +90,13 @@
     backrest = "backrest";
   };
 
-  backrest.enable = true;
+  backrest = {
+    enable = true;
+    hosts = [
+      "strix"
+      "vapula"
+    ];
+  };
   grafana.enable = true;
   plane.enable = true;
   prometheus.enable = true;

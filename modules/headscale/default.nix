@@ -136,6 +136,12 @@
           }
 
           {
+            name = nodes.vapula.config.immich.host;
+            type = "A";
+            value = nodes.vapula.config.machine.meta.ipTailscale;
+          }
+
+          {
             name = config.backrest.host;
             type = "A";
             value = nodes.garmr.config.machine.meta.ipTailscale;
