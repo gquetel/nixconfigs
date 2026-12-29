@@ -6,11 +6,16 @@
 }:
 # Self-hosted Hindsight (https://hindsight.vectorize.io): shared agent memory
 # for Hermes, Claude Code and Codex.
-#
-# Runs rootless: a dedicated `hindsight` system user owns the API and its pgvector
-#  Postgres through home-manager's `services.podman`. The API is published on loopback
-# and the host nginx exposes it to the tailnet only. The Web UI allows to vizualize memory and delegates login to dex.
 
+# Runs rootless: a dedicated `hindsight` system user owns the API
+# The API is published on loopback and the host nginx exposes it to the tailnet only.
+# The Web UI allows to vizualize memory and delegates login to dex.
+
+# A few decisions were taken here:
+# `reflect` is the operation that is synchronous and needs to be fast. Using luj's
+# deepseek was too slow / inconsistent. We make these calls to any model
+# with fast inference we have access to. Right now, mistral.
+# Everything that can be done asynchronous is using the slower deepseek model (we don't care that it's long).
 let
   cfg = config.hindsight;
 
@@ -38,10 +43,13 @@ let
   # run in the background on the slow DeepSeek, with long timeouts.
   inference = {
     # Default settings suited for slow, asynchrone inference.
-    HINDSIGHT_API_LLM_PROVIDER = "openai";
+    HINDSIGHT_API_LLM_PROVIDER = "deepseek";
     HINDSIGHT_API_LLM_BASE_URL = luj.deepseek.url;
     HINDSIGHT_API_LLM_MODEL = luj.deepseek.model;
-    HINDSIGHT_API_LLM_MAX_CONCURRENT = "2";
+    # So, we don't want many queries to be sent at the same time (8 is a bit randomly choosen). But most importantly, we don't want to put too little LLM MAX CONCURRENT value because if we are retaining / consolidating, reflects done at the same time are queued. 
+    HINDSIGHT_API_LLM_MAX_CONCURRENT = "8";
+    HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT = "2";
+    HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT = "2";
     HINDSIGHT_API_LLM_TIMEOUT = "1800";
 
     # Reflect needs to be fast as it's synchronous. We use mistral model (and define a few model specific options)
@@ -56,10 +64,10 @@ let
     HINDSIGHT_API_REFLECT_WALL_TIMEOUT = "540";
 
     # Mental model refresh on DeepSeek. Without this block, it uses reflect.
-    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_PROVIDER = "openai";
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_PROVIDER = "deepseek";
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_BASE_URL = luj.deepseek.url;
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MODEL = luj.deepseek.model;
-    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT = "2";
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT = "1";
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_TIMEOUT = "1800";
 
     # Embeddings and reranker, used by recall.
@@ -161,6 +169,8 @@ let
         OAUTH2_PROXY_UPSTREAMS = "http://hindsight-control-plane:9999";
         OAUTH2_PROXY_REVERSE_PROXY = "true";
         OAUTH2_PROXY_SKIP_PROVIDER_BUTTON = "true";
+        # Reflect from the UI can run up to REFLECT_WALL_TIMEOUT; the default is 30s.
+        OAUTH2_PROXY_UPSTREAM_TIMEOUT = "540s";
         SSL_CERT_FILE = caBundle;
       };
       environmentFile = [ uiEnvFile ];
@@ -267,6 +277,8 @@ in
     tailnet.vhosts.${cfg.ui.host} = {
       recommendedProxySettings = true;
       proxyPass = "http://127.0.0.1:${toString cfg.ui.port}";
+      # Same reason as the oauth2-proxy upstream timeout.
+      extraConfig = "proxy_read_timeout 10m;";
     };
 
     age.secrets."hindsight.env" = {
