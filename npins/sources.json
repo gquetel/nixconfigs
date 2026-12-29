@@ -171,8 +171,8 @@
       "type": "Channel",
       "name": "nixos-26.11",
       "artifact": "nixexprs.tar.xz",
-      "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.2553.58ac2f0e900f/nixexprs.tar.xz",
-      "hash": "sha256-5iNoC53gzONtiKbsxHUvdIbzsE0UNRlivtGxvkfwNRM="
+      "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3810.c0e0185d28c3/nixexprs.tar.xz",
+      "hash": "sha256-Do8MwjGn8/5XFT3a3Co7Oea+8pkQfCA1z5Cq3mIiYec="
     },
     "nixpkgs-zotero": {
       "type": "Git",
