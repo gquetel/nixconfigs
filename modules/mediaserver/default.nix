@@ -72,15 +72,17 @@
     user = "mediaserver";
     group = "mediaserver";
   };
-  # Public service: it can write only its state and the audiobook library.
+  # Public service: it can write only its state and the audiobook libraries.
   systemd.services.audiobookshelf.serviceConfig = {
     ProtectSystem = "strict";
     ProtectHome = true;
-    ReadWritePaths = [ "/mmedia/books" ];
+    ReadWritePaths = [
+      "/mmedia/books"
+      "/mmedia/books-fr"
+    ];
     PrivateTmp = true;
     NoNewPrivileges = true;
   };
-  backup.paths = [ "/var/lib/audiobookshelf" ];
 
   # Indexer manager for ReadMeABook. Its indexers are the Jackett feeds.
   services.prowlarr = {
@@ -96,38 +98,47 @@
     settings.server.bindaddress = "127.0.0.1";
   };
 
-  # ReadMeABook: audiobook requests and downloads, on 127.0.0.1:3030.
-  # Rootless podman as mediaserver: container root is the mediaserver user, so
-  # files keep its ownership. The image runs its own PostgreSQL and Redis.
+  # ReadMeABook finds and downloads audiobooks. We run one instance for each
+  # language, and each instance keeps its own data and its own library folder.
   users.users.mediaserver.linger = true;
   virtualisation.podman.enable = true;
+  systemd.tmpfiles.settings.lismoiunlivre."/mmedia/books-fr".d = {
+    user = "mediaserver";
+    group = "mediaserver";
+    mode = "0755";
+  };
   home-manager.users.mediaserver = {
     home.stateVersion = "26.11";
-    services.podman = {
-      enable = true;
-      containers.readmeabook = {
-        # Re-resolve with
-        # `skopeo inspect --format '{{.Digest}}' docker://<ref>` when bumping.
-        image = "ghcr.io/kikootwo/readmeabook:1.4.0@sha256:0a25c054677cd3c72961ccec4aa3b030387ebea99c32b439ca9739c2780f5409";
-        # 169.254.1.2 is the host loopback: Prowlarr and Deluge listen there.
-        network = "pasta:--map-host-loopback,169.254.1.2";
-        ports = [ "127.0.0.1:3030:3030" ];
-        environment = {
-          PUID = "0";
-          PGID = "0";
+    services.podman =
+      let
+        readmeabook = name: port: library: {
+          # Re-resolve with
+          # `skopeo inspect --format '{{.Digest}}' docker://<ref>` when bumping.
+          image = "ghcr.io/kikootwo/readmeabook:1.4.0@sha256:0a25c054677cd3c72961ccec4aa3b030387ebea99c32b439ca9739c2780f5409";
+          # 169.254.1.2 is the host loopback: Prowlarr and Deluge listen there.
+          network = "pasta:--map-host-loopback,169.254.1.2";
+          ports = [ "127.0.0.1:${toString port}:3030" ];
+          environment = {
+            PUID = "0";
+            PGID = "0";
+          };
+          # Same paths as on the host, so Deluge's download paths match.
+          volumes = [
+            "${name}-config:/app/config"
+            "${name}-cache:/app/cache"
+            "${name}-pgdata:/var/lib/postgresql/data"
+            "${name}-redis:/var/lib/redis"
+            "/mmedia/deluge:/mmedia/deluge"
+            "${library}:${library}"
+          ];
+          extraPodmanArgs = [ "--security-opt=no-new-privileges" ];
         };
-        # Same paths as on the host, so Deluge's download paths match.
-        volumes = [
-          "readmeabook-config:/app/config"
-          "readmeabook-cache:/app/cache"
-          "readmeabook-pgdata:/var/lib/postgresql/data"
-          "readmeabook-redis:/var/lib/redis"
-          "/mmedia/deluge:/mmedia/deluge"
-          "/mmedia/books:/mmedia/books"
-        ];
-        extraPodmanArgs = [ "--security-opt=no-new-privileges" ];
+      in
+      {
+        enable = true;
+        containers.readmeabook = readmeabook "readmeabook" 3030 "/mmedia/books";
+        containers.lismoiunlivre = readmeabook "lismoiunlivre" 3031 "/mmedia/books-fr";
       };
-    };
   };
 
   # ----------------- Nginx reverse proxy -----------------
@@ -218,6 +229,7 @@
     "radarr.mesh.gq".proxyPass = "http://127.0.0.1:7878";
     "prowlarr.mesh.gq".proxyPass = "http://127.0.0.1:9696";
     "readmeabook.mesh.gq".proxyPass = "http://127.0.0.1:3030";
+    "lismoiunlivre.mesh.gq".proxyPass = "http://127.0.0.1:3031";
   };
 
   # ----------------- Other -----------------
