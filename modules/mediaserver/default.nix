@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 {
 
   # ----------------- mediaserver user & group -----------------
@@ -85,6 +85,14 @@
   # Indexer manager for ReadMeABook. Its indexers are the Jackett feeds.
   services.prowlarr = {
     enable = true;
+    # TEMPORARY: prowlarr 3.2.1 on nixos-26.11 needs a newer .NET SDK that is
+    # only on release-26.11 (NixOS/nixpkgs#603818). We take it from there
+    # until the channel has it, then we remove this.
+    package =
+      (import (fetchTarball {
+        url = "https://github.com/NixOS/nixpkgs/archive/2b3e32f383b898dd2d63f0133062d3f176925674.tar.gz";
+        sha256 = "01vk6bbz23c360lflr50vjyx7j0phlmzid2h3jmp3l770wpxspq1";
+      }) { inherit (pkgs.stdenv.hostPlatform) system; }).prowlarr;
     settings.server.bindaddress = "127.0.0.1";
   };
 
