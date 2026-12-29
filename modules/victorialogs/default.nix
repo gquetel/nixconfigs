@@ -14,9 +14,8 @@ let
 
   # The Tailscale addresses of the hosts that send their journal. Only they
   # can connect.
-  senders = lib.mapAttrsToList (_: node: node.config.machine.meta.ipTailscale) (
-    lib.filterAttrs (_: node: node.config.services.journald.upload.enable) nodes
-  );
+  uploaders = lib.filterAttrs (_: node: node.config.services.journald.upload.enable) nodes;
+  senders = lib.mapAttrsToList (_: node: node.config.machine.meta.ipTailscale) uploaders;
 in
 {
   options.victorialogs = with lib; {
@@ -77,12 +76,36 @@ in
     services.grafana = lib.mkIf config.grafana.enable {
       provision = {
         enable = true;
+        # Grafana cannot give a new uid to a data source that exists, and the
+        # dashboard needs a fixed uid. So we delete it and make it again at
+        # each start: all of it comes from this file, so nothing is lost.
+        datasources.settings.deleteDatasources = [
+          {
+            name = "VictoriaLogs";
+            orgId = 1;
+          }
+        ];
         datasources.settings.datasources = [
           {
             name = "VictoriaLogs";
+            uid = "victorialogs";
             type = "victoriametrics-logs-datasource";
             access = "proxy";
             url = "http://${ip}:${toString cfg.port}";
+          }
+        ];
+        dashboards.settings.providers = [
+          {
+            name = "victorialogs";
+            options.path = pkgs.writeTextDir "fleet-errors.json" (
+              builtins.toJSON (
+                import ./dashboard.nix {
+                  inherit lib;
+                  datasourceUid = "victorialogs";
+                  hosts = lib.mapAttrsToList (_: node: node.config.networking.hostName) uploaders;
+                }
+              )
+            );
           }
         ];
       };
