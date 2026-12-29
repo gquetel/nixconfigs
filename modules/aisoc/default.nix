@@ -16,8 +16,9 @@ let
   domain = "aisoc.mesh.gq";
   webPort = 3010;
   dexUrl = "https://dex.mesh.gq";
-  llmUrl = "https://inference.luj.fr/v1";
-  llmModel = "openai/deepseek-v4.1-flash";
+  inherit (import ../../llms.nix) luj;
+  llmUrl = luj.deepseek.url;
+  llmModel = "openai/${luj.deepseek.model}";
 
   # CAs to trust, some public ones and our step ca one.
   caBundle = pkgs.runCommand "aisoc-ca-bundle.pem" { } ''

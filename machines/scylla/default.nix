@@ -192,9 +192,9 @@
     headsetcontrol
 
   ];
-  programs.gpu-screen-recorder.enable = true; 
-  
-  # Below, options needed to use the fingerprint reader of scylla computer. 
+  programs.gpu-screen-recorder.enable = true;
+
+  # Below, options needed to use the fingerprint reader of scylla computer.
   services.fprintd.enable = true;
   programs._1password.enable = true;
   programs._1password-gui = {

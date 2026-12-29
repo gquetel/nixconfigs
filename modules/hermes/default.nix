@@ -122,7 +122,7 @@ in
         python3
         uv
         nix-update
-        unstable.claude-code
+        (pkgs.callPackage ../../packages/llm-agents { inherit inputs; })."claude-code"
       ];
     };
 

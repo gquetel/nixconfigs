@@ -9,7 +9,7 @@
 #
 # Runs rootless: a dedicated `hindsight` system user owns the API and its pgvector
 #  Postgres through home-manager's `services.podman`. The API is published on loopback
-# and the host nginx exposes it to the tailnet only. The Web UI allows to vizualize memory and delegates login to dex. 
+# and the host nginx exposes it to the tailnet only. The Web UI allows to vizualize memory and delegates login to dex.
 
 let
   cfg = config.hindsight;
@@ -32,28 +32,45 @@ let
   # First subordinate UID and GID of the hindsight user.
   subIdStart = 231072;
 
-  # LLM, embedding and reranker models info.
+  inherit (import ../../llms.nix) luj mistral;
+
+  # Reflect answers the user, so it uses the fast Mistral. The other LLM tasks
+  # run in the background on the slow DeepSeek, with long timeouts.
   inference = {
+    # Default settings suited for slow, asynchrone inference.
     HINDSIGHT_API_LLM_PROVIDER = "openai";
-    HINDSIGHT_API_LLM_BASE_URL = "https://inference.luj.fr/v1";
-    HINDSIGHT_API_LLM_MODEL = "deepseek-v4.1-flash";
-    # The endpoint queues parallel requests: more of them only make each one
-    # wait past the timeout, and each timeout causes a retry.
+    HINDSIGHT_API_LLM_BASE_URL = luj.deepseek.url;
+    HINDSIGHT_API_LLM_MODEL = luj.deepseek.model;
     HINDSIGHT_API_LLM_MAX_CONCURRENT = "2";
-    HINDSIGHT_API_LLM_TIMEOUT = "300";
-    # Needs to be kept below the nginx proxy_read_timeout of the API vhost.
+    HINDSIGHT_API_LLM_TIMEOUT = "1800";
+
+    # Reflect needs to be fast as it's synchronous. We use mistral model (and define a few model specific options)
+    HINDSIGHT_API_REFLECT_LLM_PROVIDER = "litellm";
+    HINDSIGHT_API_REFLECT_LLM_BASE_URL = mistral.flash.url;
+    HINDSIGHT_API_REFLECT_LLM_MODEL = "mistral/${mistral.flash.model}";
+    HINDSIGHT_API_REFLECT_LLM_REASONING_EFFORT = "low";
+    HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT = "4";
+    HINDSIGHT_API_REFLECT_LLM_TIMEOUT = "120";
+    HINDSIGHT_API_LLM_TEMPERATURE_REFLECT = "none";
+    # Should be below nginx timout
     HINDSIGHT_API_REFLECT_WALL_TIMEOUT = "540";
 
-    HINDSIGHT_API_EMBEDDINGS_PROVIDER = "openai";
-    HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL = "https://inference.luj.fr/v1";
-    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL = "qwen3-embedding-4b";
+    # Mental model refresh on DeepSeek. Without this block, it uses reflect.
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_PROVIDER = "openai";
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_BASE_URL = luj.deepseek.url;
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MODEL = luj.deepseek.model;
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT = "2";
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_TIMEOUT = "1800";
 
+    # Embeddings and reranker, used by recall.
+    HINDSIGHT_API_EMBEDDINGS_PROVIDER = "openai";
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL = luj.embedding.url;
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL = luj.embedding.model;
     HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS = "1024";
     HINDSIGHT_API_EMBEDDINGS_RETRY_BUDGET = "5";
-
     HINDSIGHT_API_RERANKER_PROVIDER = "litellm";
-    HINDSIGHT_API_RERANKER_LITELLM_API_BASE = "https://inference.luj.fr/v1";
-    HINDSIGHT_API_RERANKER_LITELLM_MODEL = "qwen3-reranker-4b";
+    HINDSIGHT_API_RERANKER_LITELLM_API_BASE = luj.reranker.url;
+    HINDSIGHT_API_RERANKER_LITELLM_MODEL = luj.reranker.model;
     HINDSIGHT_API_RERANKER_LITELLM_TIMEOUT = "10";
     HINDSIGHT_API_RERANKER_RETRY_BUDGET = "5";
     HINDSIGHT_API_RERANKER_1_PROVIDER = "rrf";
@@ -69,7 +86,7 @@ let
 
   caBundle = "/etc/ssl/certs/ca-certificates.crt";
 
-  # We make IpV6 be used first because we don't have IPV4. 
+  # We make IpV6 be used first because we don't have IPV4.
   gaiConf = pkgs.writeText "gai.conf" ''
     label ::1/128 0
     label ::/0 1
