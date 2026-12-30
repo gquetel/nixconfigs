@@ -66,6 +66,8 @@ in
             };
             # Personal Claude Code skill, loaded from ~/.claude/skills.
             ".claude/skills/ponytail".source = "${(import ../../npins).ponytail}/skills/ponytail";
+            # Gives /handoff, which moves a session to strix.
+            ".claude/skills/handoff".source = ./skills/handoff;
           };
 
         home.packages =

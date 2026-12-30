@@ -22,6 +22,8 @@
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
+  # The IPU6 camera drivers do not build on kernel 7.4 yet.
+  boot.kernelPackages = pkgs.linuxPackages_7_3;
   time.timeZone = "Europe/Paris";
   i18n.defaultLocale = "en_GB.UTF-8";
   i18n.extraLocaleSettings = {

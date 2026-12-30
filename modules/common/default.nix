@@ -126,6 +126,7 @@
       dig
       git
       git-lfs
+      jq
       lazygit
       lsof
       nano
