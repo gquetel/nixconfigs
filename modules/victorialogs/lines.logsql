@@ -1,0 +1,1 @@
+((PRIORITY:in(0,1,2,3) or (PRIORITY:in(4,5,6,7) (ERROR or ERR or CRITICAL or CRIT or FATAL or PANIC) _msg:~"^.{0,40}\\b(ERROR|ERR|CRITICAL|CRIT|FATAL|PANIC)\\b")) -_msg:~"^[\\s}\\])^]")

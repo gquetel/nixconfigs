@@ -1,5 +1,6 @@
-# The "Fleet errors" Grafana dashboard: one row per host and service with
-# errors, for all hosts. The severity comes from the log lines.
+# The "Fleet errors" Grafana dashboard. It reads the error lines of all hosts
+# from VictoriaLogs and gives each line a severity from its level word. It shows
+# one row per host and service, and compares the last 24 h with the day before.
 {
   lib,
   datasourceUid,
@@ -11,25 +12,12 @@ let
     uid = datasourceUid;
   };
 
-  # We read the lines that journald marks as error or worse. For a container,
-  # journald marks all of stderr so, and the line itself tells the severity.
-  # The lines that continue a traceback start with a space or a bracket: we
-  # count only the first line of each error.
-  lines = ''PRIORITY:in(0,1,2,3) -_msg:~"^[\\s}\\])^]"'';
+  # Lines that journald marks as error or worse, plus stdout lines with an
+  # error word near the start. We skip the continuation lines of a traceback.
+  # Plain files, because the Hermes fleet triage reads them too.
+  lines = lib.removeSuffix "\n" (builtins.readFile ./lines.logsql);
 
-  # The severity of a line, from the first match, read from the bottom:
-  # a level word at the start of the message, else the journald level of a
-  # system service, else "unknown" (a container line without a level word).
-  severity = ''
-    | format "unknown" as severity
-    | format if (CONTAINER_NAME:"" PRIORITY:3) "error" as severity
-    | format if (CONTAINER_NAME:"" PRIORITY:in(0,1,2)) "critical" as severity
-    | format if (_msg:~"^.{0,40}(\\b(INFO|DEBUG|NOTICE|TRACE|LOG)\\b|(?i)level.{1,3}(info|debug)|(?i)\\[(info|debug)\\])") "info" as severity
-    | format if (_msg:~"^.{0,40}(\\b(WARN|WARNING)\\b|(?i)level.{1,3}warn|(?i)\\[warn(ing)?\\])") "warning" as severity
-    | format if (_msg:~"^.{0,40}(\\b(ERROR|ERR)\\b|(?i)level.{1,3}err|(?i)\\[error\\]|(?i)^error:)") "error" as severity
-    | format if (_msg:~"^.{0,40}(\\b(FATAL|CRITICAL|CRIT|PANIC|EMERG|ALERT)\\b|(?i)level.{1,3}(fatal|crit|panic))") "critical" as severity
-    | filter -severity:=info
-  '';
+  severity = builtins.readFile ./severity.logsql;
 
   severities = [
     "critical"
@@ -45,12 +33,8 @@ let
     warning = "#c7a94a";
   };
 
-  # $severity and $host are the dashboard menus; "All" is ".*".
   menus = ''severity:~"^(''${severity:regex})$" _HOSTNAME:~"^(''${host:regex})$"'';
 
-  # One row per host and service. The last 24 h are compared with the 24 h
-  # before, so the query reads 48 h. A row has the worst severity of its
-  # lines in the last 24 h.
   triage = ''
     _time:48h ${lines}
     ${severity}
@@ -72,7 +56,6 @@ let
     | rename _HOSTNAME as host, SYSLOG_IDENTIFIER as service
   '';
 
-  # The triage panels read 48 h, whatever the time picker says.
   last48h = {
     timeFrom = "48h";
     hideTimeOverride = true;
@@ -133,7 +116,6 @@ let
     inherit properties;
   };
 
-  # A click on a service shows its lines in the panels below.
   detailLink = {
     title = "Show the lines of this service";
     url = "/d/fleet-errors/fleet-errors?\${__url_time_range}&\${severity:queryparam}&var-host=\${__data.fields.host}&var-service=\${__data.fields.service}";
@@ -164,8 +146,6 @@ let
         expr = "${triage} | stats by (severity, host, service, sample, change, last, score) sum(n) errors";
       }
     ];
-    # The stats query gives one series per row, with the columns as labels.
-    # These steps make one table of them, sorted by severity and then count.
     transformations = [
       {
         id = "labelsToFields";
@@ -311,8 +291,6 @@ let
   }
   // last48h;
 
-  # The details show all hosts and services, unless the menus narrow them.
-  # A part of the service name is enough.
   selected = ''${lines} SYSLOG_IDENTIFIER:~"$service" ${severity} | filter ${menus}'';
 
   detailRow = {

@@ -1,0 +1,8 @@
+| format "unknown" as severity
+| format if (CONTAINER_NAME:"" PRIORITY:3) "error" as severity
+| format if (CONTAINER_NAME:"" PRIORITY:in(0,1,2)) "critical" as severity
+| format if (_msg:~"^.{0,40}(\\b(INFO|DEBUG|NOTICE|TRACE|LOG)\\b|(?i)level.{1,3}(info|debug)|(?i)\\[(info|debug)\\])") "info" as severity
+| format if (_msg:~"^.{0,40}(\\b(WARN|WARNING)\\b|(?i)level.{1,3}warn|(?i)\\[warn(ing)?\\])") "warning" as severity
+| format if (_msg:~"^.{0,40}(\\b(ERROR|ERR)\\b|(?i)level.{1,3}err|(?i)\\[error\\]|(?i)^error:)") "error" as severity
+| format if (_msg:~"^.{0,40}(\\b(FATAL|CRITICAL|CRIT|PANIC|EMERG|ALERT)\\b|(?i)level.{1,3}(fatal|crit|panic))") "critical" as severity
+| filter -severity:=info
